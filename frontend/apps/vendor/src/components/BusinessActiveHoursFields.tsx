@@ -1,6 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Plus } from 'lucide-react';
-import { FormSelect } from '@/components/FormField';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
+import { Clock, Plus, Trash2 } from 'lucide-react';
 
 export type Meridiem = 'am' | 'pm';
 
@@ -19,8 +24,7 @@ export type WeekdayIndex = (typeof WEEKDAY_OPTIONS)[number]['value'];
 
 export type HoursRangeRow = {
   id: string;
-  startDay: WeekdayIndex | '';
-  endDay: WeekdayIndex | '';
+  days: WeekdayIndex[];
   openingTime: string;
   openingMeridiem: Meridiem;
   closingTime: string;
@@ -45,8 +49,7 @@ function newRangeId() {
 export function createEmptyHoursRange(): HoursRangeRow {
   return {
     id: newRangeId(),
-    startDay: '',
-    endDay: '',
+    days: [],
     openingTime: '',
     openingMeridiem: 'am',
     closingTime: '',
@@ -96,20 +99,8 @@ function to24h(timeRaw: string, meridiem: Meridiem): string | null {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-function expandDayRange(start: number, end: number): number[] {
-  if (start === end) return [start];
-  if (start < end) {
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  }
-  // Wrap-around e.g. Fri → Mon
-  return [
-    ...Array.from({ length: 7 - start }, (_, i) => start + i),
-    ...Array.from({ length: end + 1 }, (_, i) => i),
-  ];
-}
-
 function validateRangeRow(row: HoursRangeRow): string | null {
-  if (row.startDay === '' || row.endDay === '') {
+  if (!row.days.length) {
     return 'Select working days for each schedule.';
   }
   const opening = to24h(row.openingTime, row.openingMeridiem);
@@ -142,18 +133,30 @@ export function activeHoursToPayload(value: ActiveHoursValue): {
   for (const row of value.ranges) {
     const opening_time = to24h(row.openingTime, row.openingMeridiem)!;
     const closing_time = to24h(row.closingTime, row.closingMeridiem)!;
-    const start_day = row.startDay as number;
-    const end_day = row.endDay as number;
-    hour_ranges.push({ start_day, end_day, opening_time, closing_time });
-    for (const day of expandDayRange(start_day, end_day)) {
+    for (const day of row.days) {
+      hour_ranges.push({
+        start_day: day,
+        end_day: day,
+        opening_time,
+        closing_time,
+      });
       daySet.add(day);
     }
   }
 
   if (!hour_ranges.length) return null;
 
+  const uniqueRanges = Array.from(
+    new Map(
+      hour_ranges.map((range) => [
+        `${range.start_day}-${range.opening_time}-${range.closing_time}`,
+        range,
+      ]),
+    ).values(),
+  );
+
   return {
-    hour_ranges,
+    hour_ranges: uniqueRanges,
     opening_time: hour_ranges[0].opening_time,
     closing_time: hour_ranges[0].closing_time,
     working_days: [...daySet].sort((a, b) => a - b),
@@ -163,7 +166,7 @@ export function activeHoursToPayload(value: ActiveHoursValue): {
 /** Human-readable validation message for step 1. */
 export function activeHoursValidationError(value: ActiveHoursValue): string | null {
   if (!value.ranges.length) {
-    return 'Add at least one working days and hours schedule.';
+    return 'Add at least one working-days and hours schedule.';
   }
   for (const row of value.ranges) {
     const err = validateRangeRow(row);
@@ -176,7 +179,7 @@ export function activeHoursValidationError(value: ActiveHoursValue): string | nu
     const opening = to24h(row.openingTime, row.openingMeridiem)!;
     const closing = to24h(row.closingTime, row.closingMeridiem)!;
     const key = `${opening}-${closing}`;
-    for (const day of expandDayRange(row.startDay as number, row.endDay as number)) {
+    for (const day of row.days) {
       const existing = claimed.get(day);
       if (existing && existing !== key) {
         const label = WEEKDAY_OPTIONS.find((d) => d.value === day)?.label ?? 'A day';
@@ -240,7 +243,7 @@ function TimeWithMeridiem({
       }
     };
 
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
 
@@ -299,7 +302,7 @@ function TimeWithMeridiem({
     onTimeChange(`${hours || '0'}:${minutes}`);
   };
 
-  const onHourKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onHourKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowRight' && (event.currentTarget.selectionStart ?? 0) >= hourPart.length) {
       event.preventDefault();
       minuteRef.current?.focus();
@@ -307,7 +310,7 @@ function TimeWithMeridiem({
     }
   };
 
-  const onMinuteKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onMinuteKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Backspace' && !minutePart) {
       event.preventDefault();
       hourRef.current?.focus();
@@ -335,9 +338,10 @@ function TimeWithMeridiem({
 
   return (
     <div ref={rootRef} className="relative w-full min-w-0">
-      <div className="flex w-full items-stretch overflow-hidden rounded-lg border border-gray-400 bg-white transition focus-within:border-primary max-[500px]:rounded-md">
+      <div className="flex w-full items-center gap-2 overflow-hidden rounded-xl border border-vendor-border bg-vendor-input px-2.5 transition focus-within:border-primary max-[500px]:rounded-lg max-[500px]:px-2">
+        <Clock className="size-4 shrink-0 text-vendor-muted" aria-hidden />
         <div
-          className="flex min-w-0 flex-1 items-center justify-center gap-0.5 px-3 py-3 max-[500px]:px-2 max-[500px]:py-2"
+          className="flex min-w-0 flex-1 items-center justify-center gap-0.5 py-2"
           onClick={() => hourRef.current?.focus()}
         >
           <input
@@ -352,10 +356,10 @@ function TimeWithMeridiem({
             placeholder="--"
             maxLength={2}
             aria-label={`${ariaLabel} hour`}
-            className="w-[2ch] border-0 bg-transparent p-0 text-center text-base text-black outline-none placeholder:text-gray-400 max-[500px]:text-sm"
+            className="w-[2ch] border-0 bg-transparent p-0 text-center text-sm text-vendor-text outline-none placeholder:text-vendor-muted"
             required
           />
-          <span className="select-none text-base font-medium text-black max-[500px]:text-sm" aria-hidden>
+          <span className="select-none text-sm font-medium text-vendor-text" aria-hidden>
             :
           </span>
           <input
@@ -370,11 +374,10 @@ function TimeWithMeridiem({
             placeholder="--"
             maxLength={2}
             aria-label={`${ariaLabel} minutes`}
-            className="w-[2ch] border-0 bg-transparent p-0 text-center text-base text-black outline-none placeholder:text-gray-400 max-[500px]:text-sm"
+            className="w-[2ch] border-0 bg-transparent p-0 text-center text-sm text-vendor-text outline-none placeholder:text-vendor-muted"
             required
           />
         </div>
-        <span className="my-auto h-5 w-px shrink-0 bg-gray-700 max-[500px]:h-4" aria-hidden />
         <button
           type="button"
           aria-label={`${ariaLabel} am or pm`}
@@ -382,7 +385,7 @@ function TimeWithMeridiem({
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen((current) => !current)}
-          className="flex w-12 shrink-0 items-center justify-center self-stretch rounded-none border-0 bg-transparent p-0 text-base font-medium lowercase text-primary outline-none max-[500px]:w-10 max-[500px]:text-sm"
+          className="flex shrink-0 items-center justify-center rounded-full border border-vendor-border bg-vendor-surface px-2 py-1 text-xs font-medium lowercase text-vendor-text outline-none"
         >
           {meridiem}
         </button>
@@ -393,7 +396,7 @@ function TimeWithMeridiem({
           id={listId}
           role="listbox"
           aria-label={`${ariaLabel} am or pm`}
-          className="absolute right-0 top-full z-30 mt-0.5 w-12 rounded-none border border-gray-400 bg-white max-[500px]:w-10"
+          className="absolute right-0 top-full z-30 mt-1 rounded-lg border border-vendor-border bg-vendor-surface"
         >
           <li role="option" aria-selected={false}>
             <button
@@ -402,7 +405,7 @@ function TimeWithMeridiem({
                 onMeridiemChange(alternate);
                 setOpen(false);
               }}
-              className="flex w-full items-center justify-center rounded-none px-1 py-1.5 text-base font-medium lowercase text-primary max-[500px]:text-sm"
+              className="flex w-full items-center justify-center rounded-lg px-3 py-2 text-xs font-medium lowercase text-vendor-text hover:bg-vendor-subtle"
             >
               {alternate}
             </button>
@@ -413,47 +416,13 @@ function TimeWithMeridiem({
   );
 }
 
-function DaySelect({
-  value,
-  onChange,
-  'aria-label': ariaLabel,
-}: {
-  value: WeekdayIndex | '';
-  onChange: (day: WeekdayIndex | '') => void;
-  'aria-label': string;
-}) {
-  return (
-    <FormSelect
-      value={value === '' ? '' : String(value)}
-      onChange={(event) => {
-        const raw = event.target.value;
-        onChange(raw === '' ? '' : (Number(raw) as WeekdayIndex));
-      }}
-      aria-label={ariaLabel}
-      required
-    >
-      <option value="" disabled>
-        Select day
-      </option>
-      {WEEKDAY_OPTIONS.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
-    </FormSelect>
-  );
-}
-
 /**
- * Working days (abbr. range) + operating hours, with optional extra schedules.
- * Layout per schedule: two columns — days stacked | times stacked.
+ * Selectable working days and operating hours, with optional extra schedules.
  */
 export default function BusinessActiveHoursFields({
   value,
   onChange,
 }: BusinessActiveHoursFieldsProps) {
-  const deleteIconSrc = `${import.meta.env.BASE_URL}assets/delete.svg`;
-
   const patchRange = (id: string, partial: Partial<HoursRangeRow>) => {
     onChange({
       ranges: value.ranges.map((row) => (row.id === id ? { ...row, ...partial } : row)),
@@ -470,42 +439,52 @@ export default function BusinessActiveHoursFields({
   };
 
   return (
-    <div className="space-y-0 [color-scheme:light]">
+    <div className="space-y-0">
       {value.ranges.map((row, index) => {
         const showLabels = index === 0;
+        const toggleDay = (day: WeekdayIndex) => {
+          const days = row.days.includes(day)
+            ? row.days.filter((selected) => selected !== day)
+            : [...row.days, day].sort((a, b) => a - b);
+          patchRange(row.id, { days });
+        };
         return (
-          <div key={row.id} className="flex items-start gap-2 pb-4 sm:gap-3">
-            <div
-              className={[
-                'min-w-0 flex-1',
-                index > 0 ? 'border-t border-gray-300 pt-4' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
+          <div key={row.id} className="flex items-start gap-2 pb-3 sm:gap-3">
+            <div className="min-w-0 flex-1">
+              {index > 0 ? (
+                <div className="mb-3 flex items-center gap-3 border-t border-vendor-border pt-3">
+                  <p className="text-xs font-semibold text-vendor-text">
+                    Additional hours
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => removeRange(row.id)}
+                    className="ml-auto flex size-7 items-center justify-center rounded-lg text-vendor-muted transition hover:bg-vendor-subtle"
+                    aria-label={`Remove schedule ${index + 1}`}
+                  >
+                    <Trash2 size={16} aria-hidden />
+                  </button>
+                </div>
+              ) : null}
+
               {showLabels ? (
                 <div className="mb-2 grid grid-cols-2 gap-3 sm:gap-6">
-                  <p className="text-lg text-black max-[500px]:text-sm">
+                  <p className="text-xs text-vendor-muted">
                     <span className="text-red-500" aria-hidden>
                       *{' '}
                     </span>
-                    Working Days
+                    Opens
                   </p>
-                  <p className="text-lg text-black max-[500px]:text-sm">
+                  <p className="text-xs text-vendor-muted">
                     <span className="text-red-500" aria-hidden>
                       *{' '}
                     </span>
-                    Operating hours
+                    Closes
                   </p>
                 </div>
               ) : null}
 
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6">
-                <DaySelect
-                  aria-label={`Schedule ${index + 1} start day`}
-                  value={row.startDay}
-                  onChange={(startDay) => patchRange(row.id, { startDay })}
-                />
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <TimeWithMeridiem
                   aria-label={`Schedule ${index + 1} opening`}
                   time={row.openingTime}
@@ -514,19 +493,6 @@ export default function BusinessActiveHoursFields({
                   onMeridiemChange={(openingMeridiem) =>
                     patchRange(row.id, { openingMeridiem })
                   }
-                />
-
-                <span className="text-center text-sm font-medium text-primary" aria-hidden>
-                  to
-                </span>
-                <span className="text-center text-sm font-medium text-primary" aria-hidden>
-                  to
-                </span>
-
-                <DaySelect
-                  aria-label={`Schedule ${index + 1} end day`}
-                  value={row.endDay}
-                  onChange={(endDay) => patchRange(row.id, { endDay })}
                 />
                 <TimeWithMeridiem
                   aria-label={`Schedule ${index + 1} closing`}
@@ -538,27 +504,50 @@ export default function BusinessActiveHoursFields({
                   }
                 />
               </div>
-            </div>
 
-            {/* Reserve delete column; button sits on the first field row. */}
-            <div
-              className={[
-                'flex size-9 shrink-0 items-center justify-center',
-                index > 0 ? 'pt-4' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {index > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => removeRange(row.id)}
-                  className="flex size-9 items-center justify-center rounded-lg text-[#111111]/70 transition hover:bg-black/5 pt-5"
-                  aria-label={`Remove schedule ${index + 1}`}
-                >
-                  <img src={deleteIconSrc} alt="" className="h-5 w-5 object-contain" />
-                </button>
-              ) : null}
+              <div className="mt-3">
+                <p className="mb-2 text-xs text-vendor-muted">Open days</p>
+                <div className="flex items-center justify-between gap-1">
+                  {WEEKDAY_OPTIONS.map((day) => {
+                    const selected = row.days.includes(day.value);
+                    const takenByAnotherSchedule =
+                      !selected &&
+                      value.ranges.some(
+                        (otherRange) =>
+                          otherRange.id !== row.id && otherRange.days.includes(day.value),
+                      );
+                    return (
+                      <button
+                        key={day.value}
+                        type="button"
+                        onClick={() => toggleDay(day.value)}
+                        disabled={takenByAnotherSchedule}
+                        aria-label={
+                          takenByAnotherSchedule
+                            ? `${day.label}, already selected in another schedule`
+                            : day.label
+                        }
+                        title={
+                          takenByAnotherSchedule
+                            ? 'Already selected in another schedule'
+                            : undefined
+                        }
+                        aria-pressed={selected}
+                        className={[
+                          'flex size-9 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition',
+                          selected
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : takenByAnotherSchedule
+                              ? 'cursor-not-allowed border-transparent bg-vendor-subtle text-vendor-muted opacity-35'
+                              : 'border-transparent bg-vendor-border text-vendor-muted hover:border-vendor-muted hover:text-vendor-text',
+                        ].join(' ')}
+                      >
+                        {day.label[0]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         );
@@ -567,10 +556,10 @@ export default function BusinessActiveHoursFields({
       <button
         type="button"
         onClick={addRange}
-        className="inline-flex items-center gap-2 text-sm font-medium text-primary transition hover:opacity-90"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-primary transition hover:opacity-90"
       >
-        <span className="flex size-5 items-center justify-center rounded-full border border-primary">
-          <Plus size={12} strokeWidth={2.5} />
+        <span className="flex size-4 items-center justify-center rounded-full border border-primary">
+          <Plus size={10} strokeWidth={2.5} />
         </span>
         Add new field
       </button>

@@ -1,0 +1,968 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Fast Bites Vendor</title>
+<style>
+/* Layout concept: fixed-width device frame (744px, matches the original tablet-size
+   Vendor screens) with a slim icon-only left sidebar — never a bottom tab bar —
+   and a routed content pane on the right. Dark, high-contrast brand skin carried
+   over from the Customer app: near-black surfaces, one hot orange accent, and
+   green/yellow/red reserved strictly for money/status meaning. */
+:root{
+  --bg:#000000;
+  --surface:#111111;
+  --surface-2:#1c1c1c;
+  --el:#272727;
+  --el-2:#333333;
+  --accent:#E5460A;
+  --accent-dim:#3a1e12;
+  --success:#1FCB4F;
+  --success-dim:#0f2b16;
+  --warn:#FFEE00;
+  --warn-dim:#332f05;
+  --danger:#FF2C2C;
+  --danger-dim:#331010;
+  --fg:#F5F3F0;
+  --fg-dim:#A9A39C;
+  --fg-faint:#6b655f;
+  --border:#2a2a2a;
+  --radius-sm:10px;
+  --radius-md:16px;
+  --radius-lg:24px;
+  --font-display:'Poppins',system-ui,sans-serif;
+  --font-body:'Poppins',system-ui,sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--fg);
+  font-family:var(--font-body);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.device-switch{
+  display:flex;gap:4px;background:var(--surface-2);border-radius:999px;padding:4px;margin-block:14px 10px;
+}
+.device-switch button{
+  border:none;background:transparent;color:var(--fg-dim);font-size:.72rem;font-weight:600;
+  padding:8px 14px;border-radius:999px;cursor:pointer;font-family:inherit;
+}
+.device-switch button[data-active="true"]{background:var(--accent);color:#fff;}
+::selection{background:var(--accent);color:#fff;}
+button{font-family:inherit;}
+.app{
+  width:100%;
+  max-width:744px;
+  height:1133px;
+  background:var(--bg);
+  display:flex;
+  position:relative;
+  overflow:hidden;
+  margin-bottom:14px;
+  transition:max-width .15s ease;
+}
+.app.mobile{max-width:440px;height:956px;}
+.app.mobile .sidebar,.app.mobile .reopen-btn{display:none;}
+.app.mobile .main{padding-bottom:84px;padding-right:max(58px, calc(env(safe-area-inset-right,0px) + 58px));}
+.app.mobile .fab{bottom:94px;}
+.app.mobile .stat-row{gap:8px;}
+.app.mobile .menu-grid{grid-template-columns:repeat(2,1fr);gap:8px;}
+
+/* ---------- Bottom nav (mobile only) ---------- */
+.bottom-nav{
+  display:none;position:absolute;left:0;right:0;bottom:0;z-index:25;
+  background:var(--surface);border-top:1px solid var(--border);
+  padding:8px max(10px, env(safe-area-inset-right,0px)) max(8px, env(safe-area-inset-bottom,0px)) max(10px, env(safe-area-inset-left,0px));
+  gap:2px;
+}
+.app.mobile .bottom-nav{display:flex;}
+.bottom-nav .nav-btn{width:auto;flex:1;height:auto;padding:5px 2px 7px;gap:2px;}
+.bottom-nav .nav-btn span{font-size:.58rem;}
+.mobile-exit-btn{
+  position:absolute;top:max(14px, env(safe-area-inset-top,0px));right:max(14px, env(safe-area-inset-right,0px));
+  width:34px;height:34px;border-radius:50%;background:var(--el);border:none;color:var(--fg-dim);
+  display:none;align-items:center;justify-content:center;cursor:pointer;z-index:26;
+}
+.mobile-exit-btn svg{width:15px;height:15px;}
+.mobile-exit-btn:hover{color:var(--danger);background:var(--danger-dim);}
+.app.mobile .mobile-exit-btn{display:flex;}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  flex:0 0 76px;
+  width:76px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:22px 0 16px;
+  gap:4px;
+  transition:width .2s ease, flex-basis .2s ease, padding .2s ease, opacity .2s ease;
+  overflow:hidden;
+}
+.sidebar.collapsed{width:0;flex-basis:0;padding:0;opacity:0;border-right:none;pointer-events:none;}
+.collapse-btn{
+  width:30px;height:30px;border-radius:999px;background:transparent;border:none;
+  color:var(--fg-faint);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  margin-bottom:12px;flex-shrink:0;
+}
+.collapse-btn svg{width:15px;height:15px;}
+.collapse-btn:hover{background:var(--el);color:var(--fg);}
+.reopen-btn{
+  position:absolute;top:18px;left:max(14px, env(safe-area-inset-left,0px));
+  width:34px;height:34px;border-radius:50%;background:var(--el);border:1px solid var(--border);
+  color:var(--fg);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:30;
+}
+.reopen-btn svg{width:16px;height:16px;}
+.reopen-btn:hover{background:var(--accent);color:#fff;}
+.reopen-btn[hidden]{display:none;}
+.brand-dot{
+  width:38px;height:38px;border-radius:12px;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:700;font-size:.8rem;color:#fff;
+  margin-bottom:22px;
+  flex-shrink:0;
+}
+.nav{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center;}
+.nav-btn{
+  width:52px;height:52px;border-radius:var(--radius-sm);
+  background:transparent;border:none;color:var(--fg-faint);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  cursor:pointer;position:relative;transition:background .15s,color .15s;
+}
+.nav-btn svg{width:20px;height:20px;}
+.nav-btn span{font-size:.52rem;font-weight:500;letter-spacing:.2px;}
+.nav-btn:hover{color:var(--fg-dim);background:var(--el);}
+.nav-btn[aria-current="true"]{color:#fff;background:var(--accent);}
+.nav-btn .badge{
+  position:absolute;top:2px;right:8px;min-width:15px;height:15px;padding:0 3px;
+  border-radius:8px;background:var(--danger);color:#fff;font-size:.56rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.sidebar-spacer{flex:1;}
+.logout-btn{
+  width:52px;height:52px;border-radius:var(--radius-sm);background:transparent;border:none;
+  color:var(--fg-faint);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  cursor:pointer;
+}
+.logout-btn svg{width:20px;height:20px;}
+.logout-btn span{font-size:.52rem;font-weight:500;}
+.logout-btn:hover{color:var(--danger);background:var(--danger-dim);}
+
+/* ---------- Main ---------- */
+.main{
+  flex:1;
+  min-width:0;
+  overflow-y:auto;
+  padding-block:22px;
+  padding-left:max(18px, env(safe-area-inset-left,0px));
+  padding-right:max(18px, env(safe-area-inset-right,0px));
+  scrollbar-width:thin;
+}
+.view{display:flex;flex-direction:column;gap:18px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;}
+.topbar h1{font-family:var(--font-display);font-size:1.3rem;font-weight:600;margin:0;}
+.topbar .sub{color:var(--fg-dim);font-size:.78rem;margin-top:2px;}
+
+.avatar{
+  width:38px;height:38px;border-radius:50%;background:var(--el);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;
+  color:var(--fg);border:1.5px solid var(--border);flex-shrink:0;
+}
+
+/* status pill segmented control */
+.status-switch{display:flex;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px;}
+.status-switch button{
+  border:none;background:transparent;color:var(--fg-faint);font-size:.68rem;font-weight:600;
+  padding:7px 11px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:5px;
+}
+.status-switch button .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+.status-switch button[data-active="true"]{background:var(--el);color:#fff;}
+.status-switch button[data-state="open"][data-active="true"]{color:var(--success);}
+.status-switch button[data-state="busy"][data-active="true"]{color:var(--warn);}
+.status-switch button[data-state="closed"][data-active="true"]{color:var(--danger);}
+
+/* card base */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);}
+
+/* stat tiles */
+.stat-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.stat-tile{padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0;}
+.stat-tile .label{font-size:.68rem;color:var(--fg-dim);font-weight:500;}
+.stat-tile .value{font-family:var(--font-display);font-size:1.3rem;font-weight:700;font-variant-numeric:tabular-nums;}
+.stat-tile.money .value{color:var(--success);}
+.stat-tile .trend{font-size:.65rem;color:var(--success);font-weight:600;}
+
+/* section heading */
+.section-head{display:flex;align-items:center;justify-content:space-between;}
+.section-head h2{font-family:var(--font-display);font-size:.95rem;font-weight:600;margin:0;}
+.link-btn{background:none;border:none;color:var(--accent);font-size:.75rem;font-weight:600;cursor:pointer;padding:0;}
+
+/* best sellers row */
+.seller-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;}
+.seller-card{flex:0 0 152px;padding:12px;display:flex;flex-direction:column;gap:7px;}
+.dish-swatch{width:100%;aspect-ratio:1.4;border-radius:var(--radius-sm);background:var(--el);display:flex;align-items:center;justify-content:center;font-size:1.5rem;}
+.seller-card .dish-swatch{aspect-ratio:1.1;font-size:2.1rem;}
+.seller-card .name{font-size:.82rem;font-weight:600;}
+.seller-card .price{font-size:.74rem;color:var(--accent);font-weight:600;}
+.seller-card .sold{font-size:.68rem;color:var(--fg-dim);}
+
+/* order cards (dashboard mini + orders page) */
+.order-card{padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;}
+.order-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.order-code{font-family:var(--font-display);font-weight:700;font-size:.85rem;color:var(--fg);}
+.order-meta{font-size:.68rem;color:var(--fg-dim);margin-top:2px;}
+.pill{font-size:.62rem;font-weight:700;padding:4px 9px;border-radius:999px;letter-spacing:.2px;white-space:nowrap;}
+.pill-new{background:var(--accent-dim);color:var(--accent);}
+.pill-preparing{background:var(--warn-dim);color:var(--warn);}
+.pill-ready{background:var(--success-dim);color:var(--success);}
+.pill-completed{background:var(--el);color:var(--fg-dim);}
+.pill-rejected{background:var(--danger-dim);color:var(--danger);}
+.order-items-preview{font-size:.74rem;color:var(--fg-dim);}
+.order-total{font-weight:700;font-size:.8rem;color:var(--fg);}
+.order-details{display:none;flex-direction:column;gap:10px;border-top:1px solid var(--border);padding-top:10px;margin-top:2px;}
+.order-card[data-open="true"] .order-details{display:flex;}
+.order-card[data-open="true"] .chevron{transform:rotate(180deg);}
+.chevron{transition:transform .15s;color:var(--fg-faint);flex-shrink:0;}
+.item-line{display:flex;justify-content:space-between;font-size:.76rem;color:var(--fg-dim);}
+.item-line b{color:var(--fg);font-weight:500;}
+.note-box{background:var(--warn-dim);border:1px solid #4a4408;border-radius:var(--radius-sm);padding:9px 11px;font-size:.74rem;color:#ffe766;display:flex;gap:7px;}
+.multi-tag{font-size:.63rem;color:var(--fg-faint);display:flex;align-items:center;gap:5px;}
+.action-row{display:flex;gap:8px;}
+.btn{border:none;border-radius:999px;font-weight:600;font-size:.74rem;padding:9px 16px;cursor:pointer;flex:1;text-align:center;transition:opacity .15s;}
+.btn:active{opacity:.8;}
+.btn-accept{background:var(--success);color:#042b0f;}
+.btn-reject{background:transparent;color:var(--danger);border:1.5px solid var(--danger);}
+.btn-ready{background:var(--accent);color:#fff;}
+.btn-ghost{background:var(--el);color:var(--fg);}
+.btn-sm{padding:6px 12px;font-size:.68rem;flex:none;}
+.reason-note{font-size:.72rem;color:var(--danger);}
+
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;}
+.tab{flex:none;border:none;background:var(--surface-2);color:var(--fg-dim);font-size:.72rem;font-weight:600;
+  padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;}
+.tab[data-active="true"]{background:var(--accent);color:#fff;}
+
+/* menu */
+.menu-toolbar{display:flex;justify-content:flex-end;gap:6px;}
+.view-toggle-btn{width:34px;height:34px;border-radius:var(--radius-sm);border:none;background:var(--surface-2);color:var(--fg-dim);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.view-toggle-btn svg{width:16px;height:16px;}
+.view-toggle-btn[data-active="true"]{background:var(--accent);color:#fff;}
+.menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.menu-card{padding:12px;display:flex;flex-direction:column;gap:8px;}
+.menu-card .dish-swatch{width:100%;aspect-ratio:1.3;font-size:2rem;}
+.menu-card .name{font-size:.82rem;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.menu-card .price{font-size:.75rem;color:var(--fg-dim);}
+.menu-card .card-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.cat-label{font-size:.72rem;color:var(--fg-dim);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-top:4px;}
+.menu-item{padding:12px;display:flex;align-items:center;gap:12px;}
+.menu-item .dish-swatch{width:48px;height:48px;flex:none;aspect-ratio:auto;font-size:1.3rem;}
+.menu-item .info{flex:1;min-width:0;}
+.menu-item .name{font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:7px;min-width:0;}
+.menu-item .price{font-size:.75rem;color:var(--fg-dim);margin-top:2px;}
+.name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.oos-tag{font-size:.6rem;font-weight:700;background:var(--warn-dim);color:var(--warn);padding:2px 7px;border-radius:999px;flex-shrink:0;white-space:nowrap;}
+.icon-btn{width:32px;height:32px;border-radius:999px;border:none;background:var(--el);color:var(--fg-dim);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.icon-btn svg{width:15px;height:15px;}
+.icon-btn:hover{color:var(--fg);}
+.icon-btn.danger:hover{color:var(--danger);background:var(--danger-dim);}
+.switch{width:38px;height:22px;border-radius:999px;background:var(--el-2);border:none;position:relative;cursor:pointer;flex-shrink:0;}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--fg-faint);transition:all .15s;}
+.switch[data-on="true"]{background:var(--success-dim);}
+.switch[data-on="true"]::after{left:18px;background:var(--success);}
+.confirm-row{display:flex;align-items:center;gap:8px;justify-content:flex-end;}
+.confirm-row span{font-size:.72rem;color:var(--fg-dim);margin-right:auto;}
+
+.fab{
+  position:absolute;right:max(26px, calc(env(safe-area-inset-right,0px) + 26px));bottom:26px;z-index:24;
+  width:52px;height:52px;border-radius:50%;background:var(--accent);border:none;color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 20px rgba(229,70,10,.4);
+}
+.fab svg{width:22px;height:22px;}
+
+/* form sheet */
+.sheet-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:20;}
+.sheet{width:100%;background:var(--surface);border-radius:20px 20px 0 0;padding:20px;display:flex;flex-direction:column;gap:12px;max-height:85%;overflow-y:auto;}
+.sheet h3{margin:0;font-family:var(--font-display);font-size:1rem;}
+.field label{font-size:.72rem;color:var(--fg-dim);font-weight:500;display:block;margin-bottom:5px;}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--el);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--fg);padding:10px 12px;font-size:.82rem;font-family:inherit;
+}
+.field textarea{resize:vertical;min-height:60px;}
+.sheet .row2{display:flex;gap:10px;}
+.sheet .row2 .field{flex:1;}
+.sheet-actions{display:flex;gap:10px;margin-top:4px;}
+
+/* reviews */
+.rating-summary{display:flex;gap:16px;padding:16px;align-items:center;}
+.rating-big{font-family:var(--font-display);font-size:2rem;font-weight:700;line-height:1;}
+.stars{color:var(--warn);font-size:.8rem;letter-spacing:1px;}
+.bars{flex:1;display:flex;flex-direction:column;gap:4px;}
+.bar-row{display:flex;align-items:center;gap:6px;font-size:.62rem;color:var(--fg-dim);}
+.bar-track{flex:1;height:5px;border-radius:3px;background:var(--el);overflow:hidden;}
+.bar-fill{height:100%;background:var(--warn);}
+.review-card{padding:14px;display:flex;flex-direction:column;gap:8px;}
+.review-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.review-head .who{font-weight:600;font-size:.82rem;}
+.review-head .time{font-size:.65rem;color:var(--fg-faint);}
+.review-text{font-size:.8rem;color:var(--fg-dim);line-height:1.45;}
+.reply-box{background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:9px 11px;display:flex;flex-direction:column;gap:4px;}
+.reply-box .lbl{font-size:.63rem;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+.reply-box .txt{font-size:.78rem;color:var(--fg);}
+.reply-actions{display:flex;gap:10px;}
+.text-link{background:none;border:none;color:var(--fg-faint);font-size:.68rem;font-weight:600;cursor:pointer;padding:0;display:flex;align-items:center;gap:4px;}
+.text-link:hover{color:var(--fg);}
+.text-link.danger:hover{color:var(--danger);}
+.review-footer{display:flex;justify-content:space-between;align-items:center;}
+.reply-input{display:flex;flex-direction:column;gap:8px;}
+
+/* inbox */
+.thread-row{padding:12px;display:flex;align-items:center;gap:11px;cursor:pointer;}
+.thread-row .info{flex:1;min-width:0;}
+.thread-row .top-line{display:flex;justify-content:space-between;gap:6px;}
+.thread-row .name{font-weight:600;font-size:.84rem;}
+.thread-row .role{font-size:.6rem;color:var(--fg-faint);font-weight:500;}
+.thread-row .time{font-size:.65rem;color:var(--fg-faint);}
+.thread-row .preview{font-size:.74rem;color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+.unread-dot{min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;}
+
+.chat-header{display:flex;align-items:center;gap:10px;}
+.back-btn{background:var(--el);border:none;color:var(--fg);width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.back-btn svg{width:16px;height:16px;}
+.chat-thread{flex:1;display:flex;flex-direction:column;gap:10px;padding:4px 2px;}
+.bubble-row{display:flex;}
+.bubble-row.me{justify-content:flex-end;}
+.bubble{max-width:75%;padding:9px 13px;border-radius:16px;font-size:.78rem;line-height:1.4;}
+.bubble-row.them .bubble{background:var(--surface-2);border-bottom-left-radius:4px;}
+.bubble-row.me .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px;}
+.bubble-time{display:block;font-size:.6rem;margin-top:4px;opacity:.6;}
+.chat-input-row{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding-top:8px;}
+.chat-input-row input{flex:1;background:var(--el);border:1px solid var(--border);border-radius:999px;padding:11px 15px;color:var(--fg);font-size:.8rem;}
+.send-btn{width:40px;height:40px;border-radius:50%;background:var(--accent);border:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.send-btn svg{width:17px;height:17px;}
+
+.empty-note{font-size:.76rem;color:var(--fg-faint);text-align:center;padding:30px 10px;}
+
+@media (max-width:460px){
+  .sidebar{flex-basis:60px;width:60px;}
+  .nav-btn,.logout-btn{width:44px;height:44px;}
+  .nav-btn span,.logout-btn span{display:none;}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<div class="device-switch" id="deviceSwitch" role="group" aria-label="Preview size">
+  <button data-device="tablet" data-active="true">Tablet · 744×1133</button>
+  <button data-device="mobile" data-active="false">Mobile · 440×956</button>
+</div>
+<div class="app" id="appFrame">
+  <button class="reopen-btn" id="reopenSidebarBtn" title="Show sidebar" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+  <nav class="sidebar" aria-label="Vendor navigation">
+    <div class="brand-dot">FB</div>
+    <button class="collapse-btn" id="collapseSidebarBtn" title="Hide sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="nav" id="navList"></div>
+    <div class="sidebar-spacer"></div>
+    <button class="logout-btn" id="logoutBtn" title="Log out">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Exit</span>
+    </button>
+  </nav>
+  <main class="main" id="main"></main>
+  <nav class="bottom-nav" id="bottomNav" aria-label="Vendor navigation (mobile)"></nav>
+  <button class="mobile-exit-btn" id="mobileExitBtn" title="Log out">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+  </button>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- sample data ---------------- */
+var VENDOR = { name:"Chicken Republic", initials:"CR" };
+
+var DISHES = [
+  {id:'d1', name:'Jollof Rice', emoji:'🍚', price:2500, category:'Mains', stock:true, sold:142},
+  {id:'d2', name:'Margherita Pizza', emoji:'🍕', price:4200, category:'Mains', stock:true, sold:98},
+  {id:'d3', name:'Abacha', emoji:'🥘', price:2200, category:'Mains', stock:false, sold:31},
+  {id:'d4', name:'Garden Salad', emoji:'🥗', price:1800, category:'Sides', stock:true, sold:54},
+  {id:'d5', name:'Moi Moi', emoji:'🍮', price:1200, category:'Sides', stock:true, sold:76},
+  {id:'d6', name:'Spiced Toast', emoji:'🍞', price:900, category:'Sides', stock:true, sold:40}
+];
+
+var ORDERS = [
+  {code:'FB-2481', customer:'Ada N.', time:'2 min ago', status:'new', multi:true,
+    items:[{name:'Jollof Rice',qty:2,price:2500},{name:'Moi Moi',qty:1,price:1200}],
+    note:'No pepper please, mild spice only.'},
+  {code:'FB-2477', customer:'Tunde O.', time:'9 min ago', status:'new', multi:false,
+    items:[{name:'Margherita Pizza',qty:1,price:4200}], note:''},
+  {code:'FB-2465', customer:'Ngozi E.', time:'22 min ago', status:'preparing', multi:true,
+    items:[{name:'Garden Salad',qty:2,price:1800},{name:'Spiced Toast',qty:1,price:900}],
+    note:'Extra dressing on the side, thank you!'},
+  {code:'FB-2459', customer:'Chidi K.', time:'40 min ago', status:'ready', multi:false,
+    items:[{name:'Jollof Rice',qty:1,price:2500}], note:''},
+  {code:'FB-2440', customer:'Blessing A.', time:'1 hr ago', status:'completed', multi:false,
+    items:[{name:'Moi Moi',qty:3,price:1200}], note:'Deliver to the gate security, not the room.'},
+  {code:'FB-2398', customer:'Femi J.', time:'3 hr ago', status:'rejected', multi:false,
+    items:[{name:'Margherita Pizza',qty:2,price:4200}], note:'', reason:'Ingredient out of stock'}
+];
+
+var REVIEWS = [
+  {id:'r1', name:'Ada N.', rating:5, time:'Today', text:'Jollof was perfect and arrived hot. My go-to spot now.', reply:null, reported:false},
+  {id:'r2', name:'Tunde O.', rating:4, time:'Yesterday', text:'Good pizza but a bit late today.', reply:'Sorry about the delay Tunde, we had a rush. Thanks for sticking with us!', reported:false},
+  {id:'r3', name:'Ngozi E.', rating:2, time:'2 days ago', text:'Salad dressing was missing even though I asked for extra.', reply:null, reported:false},
+  {id:'r4', name:'Chidi K.', rating:5, time:'3 days ago', text:'Best moi moi in the city, hands down.', reply:'Thank you Chidi, that really means a lot to us!', reported:false}
+];
+
+var THREADS = [
+  {id:'t1', name:'Ada N.', role:'Customer', unread:2,
+    messages:[
+      {from:'them', text:'Hi! Can you make the jollof less spicy next time?', time:'10:02 AM'},
+      {from:'them', text:'Also, is moi moi available today?', time:'10:03 AM'}
+    ]},
+  {id:'t2', name:'Emeka (Rider)', role:'Rider', unread:0,
+    messages:[
+      {from:'them', text:'On my way to pick up FB-2481.', time:'9:50 AM'},
+      {from:'me', text:'Great, it will be ready in 5 minutes.', time:'9:51 AM'}
+    ]},
+  {id:'t3', name:'Tunde O.', role:'Customer', unread:0,
+    messages:[
+      {from:'them', text:'My pizza arrived cold, what happened?', time:'8:40 AM'},
+      {from:'me', text:'So sorry Tunde, we are sending a replacement now.', time:'8:45 AM'},
+      {from:'them', text:'Thanks for the quick response!', time:'8:46 AM'}
+    ]}
+];
+
+var vendorState = 'open'; // open | busy | closed
+var activeReplyId = null;
+
+/* ---------------- helpers ---------------- */
+function naira(n){ return '₦' + n.toLocaleString('en-NG'); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function orderTotal(o){ return o.items.reduce(function(s,i){return s+i.qty*i.price;},0); }
+function by(status){ return ORDERS.filter(function(o){ return o.status===status; }); }
+
+var ICONS = {
+  dashboard:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1v-9"/>',
+  orders:'<path d="M6 2h9l3 3v17H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  menu:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H16l4 4v13.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5z"/><path d="M16 3v4h4"/><path d="M8 13h8M8 17h5"/>',
+  reviews:'<path d="m12 2 2.9 6.1 6.6.7-4.9 4.6 1.3 6.6L12 16.9 5.9 20l1.4-6.6-5-4.6 6.7-.7z"/>',
+  inbox:'<path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6"/><path d="m3 12 3-8h12l3 8"/><path d="M3 12h5l1.5 3h5L16 12h5"/>'
+};
+function icon(name){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[name]+'</svg>'; }
+
+var VIEWS = [
+  {id:'dashboard', label:'Home'},
+  {id:'orders', label:'Orders', badge:function(){ return by('new').length; }},
+  {id:'menu', label:'Menu'},
+  {id:'reviews', label:'Reviews'},
+  {id:'inbox', label:'Inbox', badge:function(){ return THREADS.reduce(function(s,t){return s+t.unread;},0); }}
+];
+
+var current = (location.hash || '#dashboard').replace('#','');
+if(!VIEWS.some(function(v){return v.id===current;})) current = 'dashboard';
+
+/* ---------------- sidebar (tablet) + bottom nav (mobile) ---------------- */
+function renderNav(){
+  var html = VIEWS.map(function(v){
+    var b = v.badge ? v.badge() : 0;
+    return '<button class="nav-btn" data-view="'+v.id+'" aria-current="'+(v.id===current)+'">'+
+      icon(v.id) + (b>0 ? '<span class="badge">'+b+'</span>' : '') +
+      '<span>'+v.label+'</span></button>';
+  }).join('');
+  document.getElementById('navList').innerHTML = html;
+  document.getElementById('bottomNav').innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll('#navList .nav-btn, #bottomNav .nav-btn'), function(btn){
+    btn.addEventListener('click', function(){ location.hash = btn.dataset.view; });
+  });
+}
+
+function goLogout(){
+  var m = document.getElementById('main');
+  m.innerHTML = '<div class="view"><p class="empty-note" style="padding-top:120px;">This is a prototype — logging out is not wired up here.</p></div>';
+}
+document.getElementById('logoutBtn').addEventListener('click', goLogout);
+document.getElementById('mobileExitBtn').addEventListener('click', goLogout);
+
+var sidebarCollapsed = false;
+function applySidebarState(){
+  var sidebar = document.querySelector('.sidebar');
+  var reopen = document.getElementById('reopenSidebarBtn');
+  sidebar.classList.toggle('collapsed', sidebarCollapsed);
+  reopen.hidden = !sidebarCollapsed;
+}
+document.getElementById('collapseSidebarBtn').addEventListener('click', function(){
+  sidebarCollapsed = true; applySidebarState();
+});
+document.getElementById('reopenSidebarBtn').addEventListener('click', function(){
+  sidebarCollapsed = false; applySidebarState();
+});
+
+// On mobile, navigation moves to a bottom tab bar entirely (no sidebar, collapsible or otherwise) —
+// a side rail fits tablet/laptop screens, not a phone.
+var device = 'tablet';
+function applyDevice(){
+  var app = document.getElementById('appFrame');
+  app.classList.toggle('mobile', device==='mobile');
+  Array.prototype.forEach.call(document.querySelectorAll('#deviceSwitch [data-device]'), function(b){
+    b.dataset.active = (b.dataset.device===device);
+  });
+  sidebarCollapsed = false;
+  applySidebarState();
+}
+Array.prototype.forEach.call(document.querySelectorAll('#deviceSwitch [data-device]'), function(b){
+  b.addEventListener('click', function(){ device = b.dataset.device; applyDevice(); });
+});
+applyDevice();
+
+/* ---------------- dashboard ---------------- */
+function renderDashboard(){
+  var revenue = ORDERS.filter(function(o){return o.status==='completed';}).reduce(function(s,o){return s+orderTotal(o);},0) + 12400;
+  var ordersToday = ORDERS.length;
+  var completedToday = by('completed').length + 4;
+  var pendingToday = ORDERS.filter(function(o){return o.status==='new'||o.status==='preparing'||o.status==='ready';}).length;
+  var bestSellers = DISHES.slice().sort(function(a,b){return b.sold-a.sold;}).slice(0,4);
+  var incoming = by('new');
+
+  return '' +
+  '<div class="view">' +
+    '<div class="topbar">' +
+      '<div><h1>Hey, '+esc(VENDOR.name)+'</h1><div class="sub">Here’s how today looks so far</div></div>' +
+      '<div class="avatar">'+VENDOR.initials+'</div>' +
+    '</div>' +
+
+    '<div class="status-switch" id="statusSwitch">' +
+      ['open','busy','closed'].map(function(s){
+        var label = s==='open'?'Open':s==='busy'?'Busy':'Closed';
+        return '<button data-state="'+s+'" data-active="'+(vendorState===s)+'"><span class="dot"></span>'+label+'</button>';
+      }).join('') +
+    '</div>' +
+
+    '<div class="stat-row">' +
+      '<div class="card stat-tile"><div class="label">Orders today</div><div class="value">'+ordersToday+'</div></div>' +
+      '<div class="card stat-tile money"><div class="label">Revenue today</div><div class="value">'+naira(revenue)+'</div><div class="trend">▲ 12%</div></div>' +
+      '<div class="card stat-tile"><div class="label">Pending orders</div><div class="value">'+pendingToday+'</div></div>' +
+      '<div class="card stat-tile"><div class="label">Completed</div><div class="value">'+completedToday+'</div></div>' +
+    '</div>' +
+
+    '<div>' +
+      '<div class="section-head"><h2>Waiting for your response</h2>'+(incoming.length?'<button class="link-btn" data-view="orders">See orders</button>':'')+'</div>' +
+      (incoming.length ? incoming.map(orderCardHTML).join('') : '<div class="card empty-note">No new orders right now — new requests will show up here.</div>') +
+    '</div>' +
+
+    '<div>' +
+      '<div class="section-head"><h2>Best sellers</h2></div>' +
+      '<div class="seller-row">' +
+        bestSellers.map(function(d){
+          return '<div class="card seller-card"><div class="dish-swatch">'+d.emoji+'</div><div class="name">'+esc(d.name)+'</div><div class="price">'+naira(d.price)+'</div><div class="sold">'+d.sold+' served today</div></div>';
+        }).join('') +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ---------------- orders ---------------- */
+var orderTab = 'all';
+var openOrderCode = null;
+
+function orderCardHTML(o){
+  var total = orderTotal(o);
+  var pillClass = {new:'pill-new',preparing:'pill-preparing',ready:'pill-ready',completed:'pill-completed',rejected:'pill-rejected'}[o.status];
+  var pillLabel = {new:'New',preparing:'Preparing',ready:'Ready for pickup',completed:'Completed',rejected:'Rejected'}[o.status];
+  var open = openOrderCode===o.code;
+  var preview = o.items.map(function(i){return i.qty+'× '+i.name;}).join(', ');
+
+  var actions = '';
+  if(o.status==='new'){
+    actions = '<div class="action-row"><button class="btn btn-accept" data-act="accept" data-code="'+o.code+'">Accept order</button><button class="btn btn-reject" data-act="reject" data-code="'+o.code+'">Reject</button></div>';
+  } else if(o.status==='preparing'){
+    actions = '<div class="action-row"><button class="btn btn-ready" data-act="ready" data-code="'+o.code+'">Mark ready for pickup</button></div>';
+  } else if(o.status==='ready'){
+    actions = '<div class="multi-tag">'+icon('orders').replace('width="24"','width="14"')+' Waiting for rider pickup</div>';
+  } else if(o.status==='rejected' && o.reason){
+    actions = '<div class="reason-note">Reason: '+esc(o.reason)+'</div>';
+  }
+
+  return '' +
+  '<div class="card order-card" data-open="'+open+'" data-toggle="'+o.code+'">' +
+    '<div class="order-top">' +
+      '<div><div class="order-code">'+o.code+'</div><div class="order-meta">'+esc(o.customer)+' · '+o.time+'</div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;"><span class="pill '+pillClass+'">'+pillLabel+'</span>' +
+      '<svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg></div>' +
+    '</div>' +
+    (!open ? '<div class="order-items-preview">'+esc(preview)+'</div><div class="order-total">'+naira(total)+'</div>' : '') +
+    '<div class="order-details">' +
+      (o.multi ? '<div class="multi-tag">'+icon('menu').replace('width="24"','width="13"')+' Part of a multi-restaurant order — showing your items only</div>' : '') +
+      o.items.map(function(i){ return '<div class="item-line"><b>'+i.qty+'× '+esc(i.name)+'</b><span>'+naira(i.qty*i.price)+'</span></div>'; }).join('') +
+      '<div class="item-line" style="border-top:1px solid var(--border);padding-top:7px;"><b>Total</b><span>'+naira(total)+'</span></div>' +
+      (o.note ? '<div class="note-box">💬 "'+esc(o.note)+'"</div>' : '') +
+      actions +
+    '</div>' +
+  '</div>';
+}
+
+function renderOrders(){
+  var tabs = [
+    {id:'all', label:'All'},
+    {id:'new', label:'New', count:by('new').length},
+    {id:'preparing', label:'Preparing'},
+    {id:'ready', label:'Ready'},
+    {id:'completed', label:'Completed'},
+    {id:'rejected', label:'Rejected'}
+  ];
+  var list = orderTab==='all' ? ORDERS : by(orderTab);
+
+  return '' +
+  '<div class="view">' +
+    '<div class="topbar"><div><h1>Orders</h1><div class="sub">Synced live with the customer app</div></div></div>' +
+    '<div class="tabs">' +
+      tabs.map(function(t){ return '<button class="tab" data-tab="'+t.id+'" data-active="'+(orderTab===t.id)+'">'+t.label+(t.count?' ('+t.count+')':'')+'</button>'; }).join('') +
+    '</div>' +
+    (list.length ? list.map(orderCardHTML).join('') : '<div class="card empty-note">Nothing here yet.</div>') +
+  '</div>';
+}
+
+/* ---------------- menu ---------------- */
+var menuSheet = null; // null | {mode:'add'|'edit', id?}
+var menuView = 'list'; // 'list' | 'card'
+
+function menuItemHTML(d, confirmingDelete){
+  return '' +
+  '<div class="card menu-item">' +
+    '<div class="dish-swatch">'+d.emoji+'</div>' +
+    '<div class="info">' +
+      '<div class="name"><span class="name-text">'+esc(d.name)+'</span>'+(!d.stock?'<span class="oos-tag">Out of stock</span>':'')+'</div>' +
+      '<div class="price">'+naira(d.price)+' · '+d.category+'</div>' +
+    '</div>' +
+    (confirmingDelete ?
+      '<div class="confirm-row"><span>Delete this item?</span><button class="btn btn-ghost btn-sm" data-act="cancel-delete">Cancel</button><button class="btn btn-sm" style="background:var(--danger);color:#fff;" data-act="confirm-delete" data-id="'+d.id+'">Delete</button></div>'
+    :
+      '<button class="switch" data-on="'+d.stock+'" data-act="toggle-stock" data-id="'+d.id+'" title="In stock"></button>' +
+      '<button class="icon-btn" data-act="edit" data-id="'+d.id+'" title="Edit">'+icon('menu').replace(ICONS.menu, '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>')+'</button>' +
+      '<button class="icon-btn danger" data-act="ask-delete" data-id="'+d.id+'" title="Delete">'+icon('menu').replace(ICONS.menu, '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>')+'</button>'
+    ) +
+  '</div>';
+}
+
+function menuItemCardHTML(d, confirmingDelete){
+  return '' +
+  '<div class="card menu-card">' +
+    '<div class="dish-swatch">'+d.emoji+'</div>' +
+    '<div class="name"><span class="name-text">'+esc(d.name)+'</span>'+(!d.stock?'<span class="oos-tag">Out of stock</span>':'')+'</div>' +
+    '<div class="price">'+naira(d.price)+'</div>' +
+    (confirmingDelete ?
+      '<div class="confirm-row" style="flex-wrap:wrap;"><span>Delete?</span><button class="btn btn-ghost btn-sm" data-act="cancel-delete">Cancel</button><button class="btn btn-sm" style="background:var(--danger);color:#fff;" data-act="confirm-delete" data-id="'+d.id+'">Delete</button></div>'
+    :
+      '<div class="card-actions">' +
+        '<button class="switch" data-on="'+d.stock+'" data-act="toggle-stock" data-id="'+d.id+'" title="In stock"></button>' +
+        '<div style="display:flex;gap:6px;">' +
+        '<button class="icon-btn" data-act="edit" data-id="'+d.id+'" title="Edit">'+icon('menu').replace(ICONS.menu, '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>')+'</button>' +
+        '<button class="icon-btn danger" data-act="ask-delete" data-id="'+d.id+'" title="Delete">'+icon('menu').replace(ICONS.menu, '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>')+'</button>' +
+        '</div>' +
+      '</div>'
+    ) +
+  '</div>';
+}
+
+var deleteConfirmId = null;
+
+function renderMenu(){
+  var cats = ['Mains','Sides'];
+  var html = '<div class="view">' +
+    '<div class="topbar"><div><h1>Menu</h1><div class="sub">What customers see on the Fast Bites menu</div></div></div>' +
+    '<div class="menu-toolbar">' +
+      '<button class="view-toggle-btn" data-menuview="list" data-active="'+(menuView==='list')+'" title="List view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>' +
+      '<button class="view-toggle-btn" data-menuview="card" data-active="'+(menuView==='card')+'" title="Card view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>' +
+    '</div>';
+  cats.forEach(function(cat){
+    var items = DISHES.filter(function(d){return d.category===cat;});
+    if(!items.length) return;
+    html += '<div class="cat-label">'+cat+'</div>';
+    if(menuView==='card'){
+      html += '<div class="menu-grid">' + items.map(function(d){ return menuItemCardHTML(d, deleteConfirmId===d.id); }).join('') + '</div>';
+    } else {
+      items.forEach(function(d){ html += menuItemHTML(d, deleteConfirmId===d.id); });
+    }
+  });
+  html += '</div>' +
+    '<button class="fab" id="addDishBtn" title="Add menu item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>';
+  if(menuSheet) html += menuSheetHTML();
+  return html;
+}
+
+function menuSheetHTML(){
+  var editing = menuSheet.mode==='edit' ? DISHES.find(function(d){return d.id===menuSheet.id;}) : null;
+  return '' +
+  '<div class="sheet-backdrop" id="sheetBackdrop">' +
+    '<div class="sheet" onclick="event.stopPropagation()">' +
+      '<h3>'+(editing?'Edit item':'Add menu item')+'</h3>' +
+      '<div class="field"><label>Dish name</label><input id="fName" value="'+(editing?esc(editing.name):'')+'" placeholder="e.g. Jollof Rice"></div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>Price (₦)</label><input id="fPrice" type="number" value="'+(editing?editing.price:'')+'" placeholder="2500"></div>' +
+        '<div class="field"><label>Category</label><select id="fCat"><option '+(editing&&editing.category==='Mains'?'selected':'')+'>Mains</option><option '+(editing&&editing.category==='Sides'?'selected':'')+'>Sides</option></select></div>' +
+      '</div>' +
+      '<div class="field" style="display:flex;align-items:center;justify-content:space-between;"><label style="margin:0;">In stock</label><button class="switch" id="fStock" data-on="'+(editing?editing.stock:true)+'"></button></div>' +
+      '<div class="sheet-actions"><button class="btn btn-ghost" id="sheetCancel">Cancel</button><button class="btn" style="background:var(--accent);color:#fff;" id="sheetSave">'+(editing?'Save changes':'Add item')+'</button></div>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ---------------- reviews ---------------- */
+function renderReviews(){
+  var avg = (REVIEWS.reduce(function(s,r){return s+r.rating;},0)/REVIEWS.length);
+  var counts = [5,4,3,2,1].map(function(n){ return REVIEWS.filter(function(r){return r.rating===n;}).length; });
+  var max = Math.max.apply(null,counts) || 1;
+
+  return '' +
+  '<div class="view">' +
+    '<div class="topbar"><div><h1>Reviews</h1><div class="sub">What customers are saying</div></div></div>' +
+    '<div class="card rating-summary">' +
+      '<div><div class="rating-big">'+avg.toFixed(1)+'</div><div class="stars">★★★★★</div><div style="font-size:.65rem;color:var(--fg-faint);margin-top:2px;">'+REVIEWS.length+' reviews</div></div>' +
+      '<div class="bars">' +
+        [5,4,3,2,1].map(function(n,i){ return '<div class="bar-row"><span style="width:10px;">'+n+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(counts[i]/max*100)+'%"></div></div><span>'+counts[i]+'</span></div>'; }).join('') +
+      '</div>' +
+    '</div>' +
+    REVIEWS.map(reviewCardHTML).join('') +
+  '</div>';
+}
+
+function reviewCardHTML(r){
+  var stars = '★★★★★☆☆☆☆☆'.slice(5-r.rating,10-r.rating);
+  var replying = activeReplyId===r.id;
+  return '' +
+  '<div class="card review-card">' +
+    '<div class="review-head"><div><div class="who">'+esc(r.name)+'</div><span class="stars">'+stars+'</span></div><div class="time">'+r.time+'</div></div>' +
+    '<div class="review-text">'+esc(r.text)+'</div>' +
+    (r.reply ?
+      '<div class="reply-box"><span class="lbl">Your reply</span><span class="txt">'+esc(r.reply)+'</span></div>' +
+      '<div class="reply-actions"><button class="text-link" data-act="edit-reply" data-id="'+r.id+'">Edit reply</button><button class="text-link danger" data-act="delete-reply" data-id="'+r.id+'">Delete reply</button></div>'
+    : replying ?
+      '<div class="reply-input"><textarea id="replyText" placeholder="Write a public reply…">'+esc('')+'</textarea><div class="sheet-actions"><button class="btn btn-ghost btn-sm" data-act="cancel-reply">Cancel</button><button class="btn btn-sm" style="background:var(--accent);color:#fff;" data-act="save-reply" data-id="'+r.id+'">Post reply</button></div></div>'
+    :
+      '<button class="text-link" data-act="start-reply" data-id="'+r.id+'">Reply</button>'
+    ) +
+    '<div class="review-footer">' +
+      (r.reported ?
+        '<span class="text-link" style="color:var(--fg-faint);">Reported — Fast Bites support is reviewing this</span>'
+      : '<button class="text-link" data-act="report" data-id="'+r.id+'">⚑ Report review</button>'
+      ) +
+    '</div>' +
+  '</div>';
+}
+
+if(window._pendingEditReply === undefined) window._pendingEditReply = null;
+
+/* ---------------- inbox ---------------- */
+var openThreadId = null;
+
+function renderInbox(){
+  if(openThreadId){
+    var t = THREADS.find(function(x){return x.id===openThreadId;});
+    t.unread = 0;
+    return '' +
+    '<div class="view" style="height:100%;">' +
+      '<div class="chat-header"><button class="back-btn" id="chatBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>' +
+        '<div class="avatar">'+t.name.slice(0,2).toUpperCase()+'</div>' +
+        '<div><div style="font-weight:600;font-size:.85rem;">'+esc(t.name)+'</div><div style="font-size:.65rem;color:var(--fg-faint);">'+t.role+'</div></div></div>' +
+      '<div class="chat-thread">' +
+        t.messages.map(function(m){ return '<div class="bubble-row '+m.from+'"><div class="bubble">'+esc(m.text)+'<span class="bubble-time">'+m.time+'</span></div></div>'; }).join('') +
+      '</div>' +
+      '<div class="chat-input-row"><input id="chatInput" placeholder="Type a reply…"><button class="send-btn" id="chatSend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>' +
+    '</div>';
+  }
+  return '' +
+  '<div class="view">' +
+    '<div class="topbar"><div><h1>Inbox</h1><div class="sub">Messages from customers and riders</div></div></div>' +
+    THREADS.map(function(t){
+      var last = t.messages[t.messages.length-1];
+      return '<div class="card thread-row" data-open-thread="'+t.id+'">' +
+        '<div class="avatar">'+t.name.slice(0,2).toUpperCase()+'</div>' +
+        '<div class="info"><div class="top-line"><span class="name">'+esc(t.name)+' <span class="role">· '+t.role+'</span></span><span class="time">'+last.time+'</span></div>' +
+        '<div class="preview">'+esc(last.text)+'</div></div>' +
+        (t.unread ? '<div class="unread-dot">'+t.unread+'</div>' : '') +
+      '</div>';
+    }).join('') +
+  '</div>';
+}
+
+/* ---------------- render / route ---------------- */
+function render(){
+  renderNav();
+  var main = document.getElementById('main');
+  if(current==='dashboard') main.innerHTML = renderDashboard();
+  else if(current==='orders') main.innerHTML = renderOrders();
+  else if(current==='menu') main.innerHTML = renderMenu();
+  else if(current==='reviews') main.innerHTML = renderReviews();
+  else if(current==='inbox') main.innerHTML = renderInbox();
+  bindEvents();
+}
+
+function bindEvents(){
+  var main = document.getElementById('main');
+
+  // generic view-link buttons (e.g. "See orders" from dashboard)
+  Array.prototype.forEach.call(main.querySelectorAll('[data-view]'), function(el){
+    el.addEventListener('click', function(){ location.hash = el.dataset.view; });
+  });
+
+  // status switch
+  var sw = document.getElementById('statusSwitch');
+  if(sw) Array.prototype.forEach.call(sw.querySelectorAll('button'), function(b){
+    b.addEventListener('click', function(){ vendorState = b.dataset.state; render(); });
+  });
+
+  // order card toggle + actions
+  Array.prototype.forEach.call(main.querySelectorAll('.order-card'), function(card){
+    card.addEventListener('click', function(e){
+      if(e.target.closest('[data-act]')) return;
+      var code = card.dataset.toggle;
+      openOrderCode = openOrderCode===code ? null : code;
+      render();
+    });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="accept"]'), function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation();
+      var o = ORDERS.find(function(x){return x.code===b.dataset.code;}); o.status='preparing'; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="reject"]'), function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation();
+      var o = ORDERS.find(function(x){return x.code===b.dataset.code;}); o.status='rejected'; o.reason='Declined by vendor'; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="ready"]'), function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation();
+      var o = ORDERS.find(function(x){return x.code===b.dataset.code;}); o.status='ready'; render(); });
+  });
+
+  // order tabs
+  Array.prototype.forEach.call(main.querySelectorAll('.tab'), function(t){
+    t.addEventListener('click', function(){ orderTab = t.dataset.tab; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-menuview]'), function(b){
+    b.addEventListener('click', function(){ menuView = b.dataset.menuview; render(); });
+  });
+
+  // menu: stock toggle
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="toggle-stock"]'), function(b){
+    b.addEventListener('click', function(){ var d = DISHES.find(function(x){return x.id===b.dataset.id;}); d.stock = !d.stock; render(); });
+  });
+  // menu: ask delete / confirm / cancel
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="ask-delete"]'), function(b){
+    b.addEventListener('click', function(){ deleteConfirmId = b.dataset.id; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="cancel-delete"]'), function(b){
+    b.addEventListener('click', function(){ deleteConfirmId = null; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="confirm-delete"]'), function(b){
+    b.addEventListener('click', function(){
+      var idx = DISHES.findIndex(function(x){return x.id===b.dataset.id;});
+      if(idx>-1) DISHES.splice(idx,1);
+      deleteConfirmId = null; render();
+    });
+  });
+  // menu: add / edit sheet
+  var addBtn = document.getElementById('addDishBtn');
+  if(addBtn) addBtn.addEventListener('click', function(){ menuSheet = {mode:'add'}; render(); });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="edit"]'), function(b){
+    b.addEventListener('click', function(){ menuSheet = {mode:'edit', id:b.dataset.id}; render(); });
+  });
+  var backdrop = document.getElementById('sheetBackdrop');
+  if(backdrop){
+    backdrop.addEventListener('click', function(){ menuSheet = null; render(); });
+    document.getElementById('sheetCancel').addEventListener('click', function(){ menuSheet = null; render(); });
+    document.getElementById('sheetSave').addEventListener('click', function(e){
+      e.stopPropagation();
+      var name = document.getElementById('fName').value.trim();
+      var price = parseInt(document.getElementById('fPrice').value,10) || 0;
+      var cat = document.getElementById('fCat').value;
+      var stock = document.getElementById('fStock').dataset.on === 'true';
+      if(!name) return;
+      if(menuSheet.mode==='edit'){
+        var d = DISHES.find(function(x){return x.id===menuSheet.id;});
+        d.name=name; d.price=price; d.category=cat; d.stock=stock;
+      } else {
+        DISHES.push({id:'d'+Date.now(), name:name, emoji:'🍽️', price:price, category:cat, stock:stock, sold:0});
+      }
+      menuSheet = null; render();
+    });
+    var fStock = document.getElementById('fStock');
+    if(fStock) fStock.addEventListener('click', function(){ fStock.dataset.on = fStock.dataset.on==='true' ? 'false':'true'; });
+  }
+
+  // reviews
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="start-reply"]'), function(b){
+    b.addEventListener('click', function(){ activeReplyId = b.dataset.id; render();
+      var ta = document.getElementById('replyText'); if(ta) ta.focus(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="cancel-reply"]'), function(b){
+    b.addEventListener('click', function(){ activeReplyId = null; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="save-reply"]'), function(b){
+    b.addEventListener('click', function(){
+      var text = document.getElementById('replyText').value.trim();
+      var r = REVIEWS.find(function(x){return x.id===b.dataset.id;});
+      if(text) r.reply = text;
+      activeReplyId = null; render();
+    });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="edit-reply"]'), function(b){
+    b.addEventListener('click', function(){
+      var r = REVIEWS.find(function(x){return x.id===b.dataset.id;});
+      r.reply = null; activeReplyId = b.dataset.id; render();
+      var ta = document.getElementById('replyText'); if(ta){ ta.value = ''; ta.focus(); }
+    });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="delete-reply"]'), function(b){
+    b.addEventListener('click', function(){ var r = REVIEWS.find(function(x){return x.id===b.dataset.id;}); r.reply=null; render(); });
+  });
+  Array.prototype.forEach.call(main.querySelectorAll('[data-act="report"]'), function(b){
+    b.addEventListener('click', function(){ var r = REVIEWS.find(function(x){return x.id===b.dataset.id;}); r.reported=true; render(); });
+  });
+
+  // inbox
+  Array.prototype.forEach.call(main.querySelectorAll('[data-open-thread]'), function(row){
+    row.addEventListener('click', function(){ openThreadId = row.dataset.openThread; render(); });
+  });
+  var back = document.getElementById('chatBack');
+  if(back) back.addEventListener('click', function(){ openThreadId = null; render(); });
+  var sendBtn = document.getElementById('chatSend');
+  if(sendBtn){
+    var doSend = function(){
+      var input = document.getElementById('chatInput');
+      var text = input.value.trim();
+      if(!text) return;
+      var t = THREADS.find(function(x){return x.id===openThreadId;});
+      t.messages.push({from:'me', text:text, time:'Now'});
+      render();
+    };
+    sendBtn.addEventListener('click', doSend);
+    var inp = document.getElementById('chatInput');
+    if(inp) inp.addEventListener('keydown', function(e){ if(e.key==='Enter') doSend(); });
+  }
+}
+
+window.addEventListener('hashchange', function(){
+  var next = (location.hash||'#dashboard').replace('#','');
+  if(!VIEWS.some(function(v){return v.id===next;})) next='dashboard';
+  current = next;
+  openOrderCode = null; deleteConfirmId = null; menuSheet = null; activeReplyId = null;
+  render();
+});
+
+render();
+})();
+</script>
+
+</body></html>

@@ -1,7 +1,7 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import Button from '@/components/Button';
 import {
-  registrationBackgroundUrl,
   registrationPageXBleedClassName,
 } from '@/components/RegistrationPageShell';
 
@@ -10,9 +10,10 @@ export const registrationNextBottomSpacingClassName = 'pb-10 max-[500px]:pb-6';
 
 export const registrationStepFooterClassName = `mt-auto shrink-0 pt-6 ${registrationNextBottomSpacingClassName}`;
 
-/** Fixed bottom Next bar — optional top divider matching the page column width. */
+/** Fixed bottom Next button with no separate background panel. */
 export const registrationStickyStepFooterClassName = [
-  'shrink-0 bg-cover bg-bottom pt-0',
+  'shrink-0',
+  'registration-next-footer',
   registrationNextBottomSpacingClassName,
 ].join(' ');
 
@@ -24,35 +25,31 @@ export const registrationStickyStepFooterDividerClassName = [
   registrationPageXBleedClassName,
   'mb-6 w-auto border-gray-400',
 ].join(' ');
-export const registrationPageHeaderClassName = 'text-center';
+export const registrationPageHeaderClassName = 'text-left';
 
 export const registrationPageTitleClassName =
-  'text-4xl font-bold text-gray-900 max-[500px]:text-2xl';
+  'text-xl font-bold leading-tight text-vendor-text max-[500px]:text-lg';
 
 export const registrationPageSubtitleClassName =
-  'mt-2 text-base text-gray-600 max-[500px]:mt-1 max-[500px]:text-sm';
+  'mt-1 text-sm text-vendor-muted/70 max-[500px]:text-xs';
 
 export const registrationStepperClassName =
-  'mx-auto mt-7 mb-10 flex w-full max-w-[100%] items-center sm:max-w-[65%] max-[500px]:mt-4 max-[500px]:mb-6';
+  'grid w-full grid-cols-4 gap-1.5';
 
 export const registrationStepCircleActiveClassName =
-  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-white max-[500px]:h-8 max-[500px]:w-8 max-[500px]:text-sm';
+  'h-1 rounded-full bg-primary';
 
 export const registrationStepCircleClassName =
-  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-400 bg-transparent text-base font-semibold text-gray-400 max-[500px]:h-8 max-[500px]:w-8 max-[500px]:text-sm';
-
-export const registrationStepConnectorClassName = 'mx-1 h-px min-w-2 flex-1 bg-gray-400';
-
-export const registrationStepConnectorActiveClassName = 'mx-1 h-px min-w-2 flex-1 bg-primary';
+  'h-1 rounded-full bg-vendor-border';
 
 export const registrationSectionTitleClassName =
-  'text-2xl font-bold text-gray-900 max-[500px]:text-xl';
+  'text-xl font-bold text-gray-900 max-[500px]:text-lg';
 
 export const registrationSectionDescriptionClassName =
-  'text-base text-gray-600 max-[500px]:text-sm';
+  'text-sm text-gray-600 max-[500px]:text-[13px]';
 
 export const registrationSectionDividerClassName =
-  'mt-1 mb-6 border-gray-400 max-[500px]:mb-4';
+  'mt-1 mb-4 border-gray-400 max-[500px]:mb-3';
 
 export const registrationTextLinkClassName =
   'text-xs font-normal text-blue-600 underline-offset-2 hover:underline';
@@ -96,27 +93,15 @@ export function RegistrationStepper({ activeStep, totalSteps = 4 }: Registration
 
   return (
     <div className={registrationStepperClassName}>
-      {steps.map((step, index) => (
-        <Fragment key={step}>
-          <div
-            className={
-              step <= activeStep
-                ? registrationStepCircleActiveClassName
-                : registrationStepCircleClassName
-            }
-          >
-            {step}
-          </div>
-          {index < steps.length - 1 ? (
-            <div
-              className={
-                activeStep > index + 1
-                  ? registrationStepConnectorActiveClassName
-                  : registrationStepConnectorClassName
-              }
-            />
-          ) : null}
-        </Fragment>
+      {steps.map((step) => (
+        <div
+          key={step}
+          className={
+            step <= activeStep
+              ? registrationStepCircleActiveClassName
+              : registrationStepCircleClassName
+          }
+        />
       ))}
     </div>
   );
@@ -175,6 +160,7 @@ interface RegistrationPageHeaderProps {
   subtitle: string;
   activeStep: number;
   totalSteps?: number;
+  onBack: () => void;
 }
 
 export function RegistrationPageHeader({
@@ -182,12 +168,26 @@ export function RegistrationPageHeader({
   subtitle,
   activeStep,
   totalSteps = 4,
+  onBack,
 }: RegistrationPageHeaderProps) {
   return (
-    <>
-      <RegistrationPageTitle title={title} subtitle={subtitle} />
+    <div className="mb-4">
+      <div className="mb-2 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Go back"
+          className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90"
+        >
+          <ChevronLeft size={16} className="size-4 sm:size-5" />
+        </button>
+        <span className="text-[9px] font-medium text-vendor-muted">
+          Step {activeStep} of {totalSteps}
+        </span>
+      </div>
       <RegistrationStepper activeStep={activeStep} totalSteps={totalSteps} />
-    </>
+      <RegistrationPageTitle title={title} subtitle={subtitle} className="mt-4" />
+    </div>
   );
 }
 
@@ -215,6 +215,8 @@ interface RegistrationStepFooterProps {
   /** Top divider matching the page column width (e.g. only after a Menu Setup option is chosen). */
   showDivider?: boolean;
   children?: ReactNode;
+  afterButton?: ReactNode;
+  icon?: string;
 }
 
 export function RegistrationStepFooter({
@@ -224,11 +226,12 @@ export function RegistrationStepFooter({
   sticky = false,
   showDivider = false,
   children,
+  afterButton,
+  icon,
 }: RegistrationStepFooterProps) {
   return (
     <div
       className={sticky ? registrationStickyStepFooterClassName : registrationStepFooterClassName}
-      style={sticky ? { backgroundImage: `url("${registrationBackgroundUrl}")` } : undefined}
     >
       {sticky && showDivider ? (
         <hr className={registrationStickyStepFooterDividerClassName} />
@@ -236,9 +239,18 @@ export function RegistrationStepFooter({
         <div className="pt-3" />
       ) : null}
       {children}
-      <Button type="button" variant="primary" onClick={onNext} disabled={disabled}>
+      <Button
+        type="button"
+        variant="primary"
+        onClick={onNext}
+        disabled={disabled}
+        icon={icon}
+        iconSize="size-4"
+        className="registration-next-button"
+      >
         {label}
       </Button>
+      {afterButton}
     </div>
   );
 }

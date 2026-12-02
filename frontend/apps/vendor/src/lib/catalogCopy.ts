@@ -3,10 +3,7 @@ import type { BusinessTypeKey } from '@/lib/businessDocumentation';
 /** Shared product/catalog wording that changes by vendor business type. */
 export type CatalogCopy = {
   pageTitle: string;
-  sectionTitle: string;
-  sectionDescription: string;
-  uploadOptionsTitle: string;
-  uploadOptionsDescription: string;
+  pageSubtitle: string;
   scanLabel: string;
   uploadLabel: string;
   manualLabel: string;
@@ -21,12 +18,8 @@ export type CatalogCopy = {
 
 const BY_TYPE: Record<BusinessTypeKey, CatalogCopy> = {
   Restaurant: {
-    pageTitle: 'Menu Setup',
-    sectionTitle: 'Menu',
-    sectionDescription: 'What customers can order from your restaurant',
-    uploadOptionsTitle: 'Upload options',
-    uploadOptionsDescription:
-      "Choose how you'd like to add your menu. You can always edit it later.",
+    pageTitle: 'Add your menu',
+    pageSubtitle: 'Choose the easiest way to get your dishes online.',
     scanLabel: 'Scan menu',
     uploadLabel: 'Upload menu file',
     manualLabel: 'Create manually',
@@ -38,12 +31,8 @@ const BY_TYPE: Record<BusinessTypeKey, CatalogCopy> = {
     durationFieldLabel: 'Duration',
   },
   Pharmacy: {
-    pageTitle: 'Products Setup',
-    sectionTitle: 'Products',
-    sectionDescription: 'What customers can order from your pharmacy',
-    uploadOptionsTitle: 'Upload options',
-    uploadOptionsDescription:
-      "Choose how you'd like to add your products. You can always edit them later.",
+    pageTitle: 'Add your products',
+    pageSubtitle: 'Choose the easiest way to get your products online.',
     scanLabel: 'Scan list',
     uploadLabel: 'Upload product file',
     manualLabel: 'Create manually',
@@ -55,12 +44,8 @@ const BY_TYPE: Record<BusinessTypeKey, CatalogCopy> = {
     durationFieldLabel: 'Duration',
   },
   Shop: {
-    pageTitle: 'Inventory Setup',
-    sectionTitle: 'Inventory',
-    sectionDescription: 'What customers can order from your shop',
-    uploadOptionsTitle: 'Upload options',
-    uploadOptionsDescription:
-      "Choose how you'd like to add your items. You can always edit them later.",
+    pageTitle: 'Add your inventory',
+    pageSubtitle: 'Choose the easiest way to get your products online.',
     scanLabel: 'Scan list',
     uploadLabel: 'Upload inventory file',
     manualLabel: 'Create manually',
@@ -72,12 +57,8 @@ const BY_TYPE: Record<BusinessTypeKey, CatalogCopy> = {
     durationFieldLabel: 'Duration',
   },
   Market: {
-    pageTitle: 'Inventory Setup',
-    sectionTitle: 'Inventory',
-    sectionDescription: 'What customers can order from your market',
-    uploadOptionsTitle: 'Upload options',
-    uploadOptionsDescription:
-      "Choose how you'd like to add your items. You can always edit them later.",
+    pageTitle: 'Add your inventory',
+    pageSubtitle: 'Choose the easiest way to get your products online.',
     scanLabel: 'Scan list',
     uploadLabel: 'Upload inventory file',
     manualLabel: 'Create manually',

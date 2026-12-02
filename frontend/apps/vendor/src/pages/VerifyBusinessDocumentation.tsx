@@ -3,22 +3,26 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import BusinessDocumentationForm from '@/components/BusinessDocumentationForm';
 import FullScreenLogoLoader from '@/components/FullScreenLogoLoader';
 import {
-  RegistrationPageTitle,
-  RegistrationSkipButton,
+  RegistrationPageHeader,
 } from '@/components/RegistrationHeader';
 import RegistrationPageShell from '@/components/RegistrationPageShell';
 import {
   DOCUMENTATION_PAGE_SUBTITLE,
+  getCachedBusinessType,
   normalizeBusinessType,
   setCachedBusinessType,
   type BusinessTypeKey,
 } from '@/lib/businessDocumentation';
+import type { BusinessRegistrationFormData } from '@/lib/businessRegistration';
 import { vendorApi, vendorAuth } from '@/lib/api';
 import { markDocumentationSkipped } from '@/lib/menuSetup';
 import { resolveVendorPortalPath } from '@/lib/verification';
 
 interface DocumentationLocationState {
   businessType?: string;
+  registration?: BusinessRegistrationFormData;
+  returningFromMenu?: boolean;
+  readOnly?: boolean;
 }
 
 export default function VerifyBusinessDocumentation() {
@@ -31,7 +35,9 @@ export default function VerifyBusinessDocumentation() {
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   // Skip logo loader when we already have business type from a transition screen.
-  const [loading, setLoading] = useState(!locationState?.businessType);
+  const [loading, setLoading] = useState(
+    !locationState?.businessType && !locationState?.returningFromMenu,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -46,6 +52,15 @@ export default function VerifyBusinessDocumentation() {
         setLoadError('Could not load your profile.');
         setLoading(false);
         return;
+      }
+
+      if (locationState?.returningFromMenu) {
+        const type = locationState.businessType ?? getCachedBusinessType();
+        if (type) {
+          setBusinessType(setCachedBusinessType(type));
+          setLoading(false);
+          return;
+        }
       }
 
       const path = await resolveVendorPortalPath(profile);
@@ -101,7 +116,11 @@ export default function VerifyBusinessDocumentation() {
     return () => {
       cancelled = true;
     };
-  }, [locationState?.businessType, navigate]);
+  }, [
+    locationState?.businessType,
+    locationState?.returningFromMenu,
+    navigate,
+  ]);
 
   const goToMenuSetup = async (skipped = false) => {
     if (skipped) {
@@ -138,19 +157,26 @@ export default function VerifyBusinessDocumentation() {
 
   return (
     <RegistrationPageShell fillViewport>
-      <div className="mb-4 flex shrink-0 justify-end">
-        <RegistrationSkipButton onClick={() => void goToMenuSetup(true)} />
-      </div>
-
-      <RegistrationPageTitle
-        title="Documentation"
+      <RegistrationPageHeader
+        title="Verify your business"
         subtitle={DOCUMENTATION_PAGE_SUBTITLE}
-        className="mb-6 shrink-0 max-[500px]:mb-4"
+        activeStep={3}
+        totalSteps={4}
+        onBack={() =>
+          navigate('/verify-business', {
+            state: {
+              registration: locationState?.registration,
+              allowRegistrationEdit: true,
+            },
+          })
+        }
       />
 
       <BusinessDocumentationForm
         businessType={businessType}
         onSubmitSuccess={() => void goToMenuSetup(false)}
+        onSkip={() => void goToMenuSetup(true)}
+        readOnly={Boolean(locationState?.returningFromMenu && locationState.readOnly)}
       />
     </RegistrationPageShell>
   );

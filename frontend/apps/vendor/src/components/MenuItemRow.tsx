@@ -7,7 +7,7 @@ import type { CatalogCopy } from '@/lib/catalogCopy';
 import type { MenuItemDraft } from '@/lib/menuSetup';
 
 export const menuItemIndexClassName =
-  'w-7 shrink-0 text-center text-lg font-semibold text-gray-500 max-[400px]:w-6 max-[400px]:text-sm';
+  'w-6 shrink-0 text-center text-sm font-semibold text-gray-500 max-[400px]:w-5 max-[400px]:text-xs';
 
 interface MenuItemRowProps {
   index: number;
@@ -32,7 +32,7 @@ export default function MenuItemRow({
   };
 
   const fieldGridClassName = [
-    'grid min-w-0 flex-1 items-start gap-x-4 gap-y-4',
+    'grid min-w-0 flex-1 items-start gap-x-3 gap-y-3',
     'grid-cols-1 min-[401px]:grid-cols-2',
     'max-[400px]:gap-2.5',
   ].join(' ');
@@ -44,17 +44,17 @@ export default function MenuItemRow({
       aria-label={`Delete item ${index}`}
       className="shrink-0 text-gray-500 transition-opacity hover:opacity-70"
     >
-      <img src="/assets/delete.svg" alt="" className="h-5 w-5 object-contain" />
+      <img src="/assets/delete.svg" alt="" className="h-4 w-4 object-contain" />
     </button>
   ) : null;
 
   /** Matches index column width so lower rows line up with Name/Price. */
   const indexSpacer = <span className={menuItemIndexClassName} aria-hidden />;
   /** Matches delete button width when present. */
-  const deleteSpacer = canRemove ? <span className="inline-block h-5 w-5 shrink-0" aria-hidden /> : null;
+  const deleteSpacer = canRemove ? <span className="inline-block h-4 w-4 shrink-0" aria-hidden /> : null;
 
   return (
-    <div className="flex flex-col gap-4 max-[400px]:gap-2.5">
+    <div className="flex flex-col gap-3 max-[400px]:gap-2">
       {/* Index centered with the Name + Price row */}
       <div className="flex items-center gap-3 max-[400px]:gap-2">
         <span className={menuItemIndexClassName}>{index}.</span>

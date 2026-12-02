@@ -1,19 +1,160 @@
-import { useCallback, useMemo, useState } from 'react';
-import {
-  RegistrationSectionHeader,
-  RegistrationStepFooter,
-} from '@/components/RegistrationHeader';
-import UploadField from '@/components/UploadField';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Check, Upload } from 'lucide-react';
+import { RegistrationStepFooter } from '@/components/RegistrationHeader';
+import VendorOnboardingIcon from '@/components/VendorOnboardingIcon';
 import {
   getDocumentationConfig,
   type BusinessTypeKey,
   type DocumentFieldConfig,
 } from '@/lib/businessDocumentation';
 import { vendorApi } from '@/lib/api';
-import { MAX_DOCUMENT_UPLOAD_BYTES } from '@/lib/uploadLimits';
+import {
+  formatUploadSizeLimit,
+  MAX_DOCUMENT_UPLOAD_BYTES,
+  validateUploadFileSize,
+} from '@/lib/uploadLimits';
 import { UPLOADS_IN_PROGRESS_MESSAGE } from '@fast-bites/shared';
 
 const DOCUMENT_ACCEPT = 'image/*,application/pdf';
+const documentStatusBadgeClassName =
+  'inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e5f6e8] px-2.5 py-1.5 text-[10px] font-medium text-[#147d32]';
+
+const DOCUMENT_COPY: Record<string, { title: string; description: string }> = {
+  cac_registration: {
+    title: 'Business registration',
+    description: 'CAC certificate or business name',
+  },
+  owner_manager_id: {
+    title: 'Owner ID',
+    description: 'NIN, passport or driver licence',
+  },
+  food_handling_permit: {
+    title: 'Food safety permit',
+    description: 'NAFDAC or local health permit',
+  },
+  pharmacist_license: {
+    title: 'Pharmacist license',
+    description: 'Current professional license',
+  },
+  pharmacy_premises_license: {
+    title: 'Pharmacy premises license',
+    description: 'License for your business location',
+  },
+  superintendent_pharmacist_details: {
+    title: 'Pharmacist details',
+    description: 'Superintendent pharmacist information',
+  },
+  business_permit: {
+    title: 'Business permit',
+    description: 'Valid permit for your business',
+  },
+  id: {
+    title: 'Owner ID',
+    description: 'NIN, passport or driver licence',
+  },
+};
+
+function documentIcon(documentId: string) {
+  if (documentId.includes('id')) return 'id-card.png';
+  if (documentId.includes('permit')) return 'utensils.png';
+  return 'file-text.png';
+}
+
+function DocumentUploadRow({
+  document,
+  uploaded,
+  uploading,
+  error,
+  readOnly,
+  onSelect,
+  onValidationError,
+}: {
+  document: DocumentFieldConfig;
+  uploaded: boolean;
+  uploading: boolean;
+  error: string | null;
+  readOnly: boolean;
+  onSelect: (file: File | null) => void;
+  onValidationError: (message: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const copy = DOCUMENT_COPY[document.id] ?? {
+    title: document.label,
+    description: 'Upload a clear photo or PDF',
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = '';
+    if (!file) return;
+    const sizeError = validateUploadFileSize(file, MAX_DOCUMENT_UPLOAD_BYTES);
+    if (sizeError) {
+      onValidationError(sizeError);
+      return;
+    }
+    onSelect(file);
+  };
+
+  return (
+    <article
+      className={[
+        'rounded-2xl border bg-vendor-surface p-2.5 transition',
+        uploaded ? 'border-green-600' : 'border-vendor-border',
+      ].join(' ')}
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-vendor-subtle">
+          <VendorOnboardingIcon name={documentIcon(document.id)} size="sm" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-vendor-text">
+            {copy.title}
+          </span>
+          <span className="mt-0.5 block text-[10px] text-vendor-muted">
+            {copy.description}
+          </span>
+          {document.required ? (
+            <span className="sr-only">Required document</span>
+          ) : null}
+        </span>
+        {uploaded || readOnly ? (
+          <span className={documentStatusBadgeClassName}>
+            <Check size={12} strokeWidth={3} />
+            {readOnly ? 'In review' : 'Uploaded'}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="inline-flex h-9 min-w-[72px] shrink-0 items-center justify-center gap-1 rounded-full bg-primary px-3 text-[10px] font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+          >
+            <Upload size={12} />
+            {uploading ? 'Uploading' : 'Upload'}
+          </button>
+        )}
+      </div>
+      {error ? (
+        <p className="mt-2 text-xs text-red-500" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {!uploaded && !readOnly ? (
+        <p className="sr-only">
+          Maximum file size: {formatUploadSizeLimit(MAX_DOCUMENT_UPLOAD_BYTES)}
+        </p>
+      ) : null}
+      <input
+        ref={inputRef}
+        type="file"
+        accept={DOCUMENT_ACCEPT}
+        className="hidden"
+        onChange={handleChange}
+        aria-label={`Upload ${copy.title}`}
+      />
+    </article>
+  );
+}
 
 interface DocumentUploadState {
   url: string | null;
@@ -21,7 +162,9 @@ interface DocumentUploadState {
   error: string | null;
 }
 
-function createInitialUploadState(documents: DocumentFieldConfig[]): Record<string, DocumentUploadState> {
+function createInitialUploadState(
+  documents: DocumentFieldConfig[],
+): Record<string, DocumentUploadState> {
   return Object.fromEntries(
     documents.map((doc) => [doc.id, { url: null, uploading: false, error: null }]),
   );
@@ -30,11 +173,15 @@ function createInitialUploadState(documents: DocumentFieldConfig[]): Record<stri
 interface BusinessDocumentationFormProps {
   businessType: BusinessTypeKey;
   onSubmitSuccess?: () => void;
+  onSkip?: () => void;
+  readOnly?: boolean;
 }
 
 export default function BusinessDocumentationForm({
   businessType,
   onSubmitSuccess,
+  onSkip,
+  readOnly = false,
 }: BusinessDocumentationFormProps) {
   const config = getDocumentationConfig(businessType);
   const [uploads, setUploads] = useState<Record<string, DocumentUploadState>>(() =>
@@ -56,12 +203,16 @@ export default function BusinessDocumentationForm({
     [config.documents, uploads],
   );
 
-  const canProceed = requiredComplete && !submitting;
+  const canProceed = (readOnly || requiredComplete) && !submitting;
+  const uploadedCount = config.documents.filter(
+    (doc) => Boolean(uploads[doc.id]?.url),
+  ).length;
+  const progress = readOnly
+    ? 100
+    : Math.round((uploadedCount / config.documents.length) * 100);
 
   const handleFileSelect = useCallback(async (documentId: string, file: File | null) => {
-    if (!file) {
-      return;
-    }
+    if (!file) return;
 
     setUploads((current) => ({
       ...current,
@@ -97,17 +248,18 @@ export default function BusinessDocumentationForm({
   }, []);
 
   const handleSubmit = async () => {
+    if (readOnly) {
+      onSubmitSuccess?.();
+      return;
+    }
+
     if (isUploading) {
       setSubmitError(UPLOADS_IN_PROGRESS_MESSAGE);
       return;
     }
-
-    if (!canProceed) {
-      return;
-    }
+    if (!canProceed) return;
 
     setSubmitError(null);
-
     const documents = Object.fromEntries(
       config.documents
         .map((doc) => [doc.id, uploads[doc.id]?.url])
@@ -122,40 +274,73 @@ export default function BusinessDocumentationForm({
       setSubmitError(result.error);
       return;
     }
-
     onSubmitSuccess?.();
   };
 
   return (
     <section className="relative flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2 [scrollbar-gutter:stable]">
-        <RegistrationSectionHeader title={config.sectionTitle} description={config.sectionDescription} />
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-6 [scrollbar-gutter:stable]">
+        <div className="rounded-2xl border border-vendor-border bg-vendor-surface p-3">
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+            <span className="text-vendor-text">Keep going, almost there</span>
+            <span className="font-semibold text-primary">{progress}%</span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-vendor-subtle"
+            role="progressbar"
+            aria-label="Document upload progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width]"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
 
-        <div className="space-y-6 [color-scheme:light]">
+        <div className="space-y-2.5">
           {config.documents.map((doc) => (
-            <UploadField
+            <DocumentUploadRow
               key={doc.id}
-              label={doc.label}
-              required={doc.required}
-              accept={DOCUMENT_ACCEPT}
-              maxBytes={MAX_DOCUMENT_UPLOAD_BYTES}
-              previewUrl={uploads[doc.id]?.url}
+              document={doc}
+              uploaded={Boolean(uploads[doc.id]?.url)}
               uploading={uploads[doc.id]?.uploading}
               error={uploads[doc.id]?.error}
-              onFileSelect={(file) => void handleFileSelect(doc.id, file)}
+              readOnly={readOnly}
+              onSelect={(file) => void handleFileSelect(doc.id, file)}
               onValidationError={(message) => handleValidationError(doc.id, message)}
             />
           ))}
         </div>
 
+        <article className="flex items-center gap-2.5 rounded-2xl border border-green-600 bg-vendor-surface p-2.5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-vendor-subtle">
+            <VendorOnboardingIcon name="landmark.png" size="sm" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-vendor-text">
+              Payout account
+            </span>
+            <span className="mt-0.5 block text-[10px] text-vendor-muted">
+              Where we send your earnings
+            </span>
+          </span>
+          <span className={documentStatusBadgeClassName}>
+            <Check size={12} strokeWidth={3} />
+            Added
+          </span>
+        </article>
+
         {isUploading ? (
-          <p className="mt-4 text-sm text-gray-600" role="status">
+          <p className="text-sm text-vendor-muted" role="status">
             {UPLOADS_IN_PROGRESS_MESSAGE}
           </p>
         ) : null}
 
         {submitError ? (
-          <p className="mt-4 text-sm text-red-600" role="alert">
+          <p className="text-sm text-red-600" role="alert">
             {submitError}
           </p>
         ) : null}
@@ -165,8 +350,19 @@ export default function BusinessDocumentationForm({
         <RegistrationStepFooter
           sticky
           onNext={() => void handleSubmit()}
-          label={submitting ? 'Submitting…' : isUploading ? 'Uploading…' : 'Next'}
           disabled={!canProceed || isUploading}
+          label={readOnly ? 'Back to menu' : submitting ? 'Submitting…' : isUploading ? 'Uploading…' : 'Continue'}
+          afterButton={
+            !readOnly && onSkip ? (
+              <button
+                type="button"
+                onClick={onSkip}
+                className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text"
+              >
+                I will finish this later
+              </button>
+            ) : null
+          }
         />
       </div>
     </section>

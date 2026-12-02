@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { vendorAuth, type VendorProfile } from '@/lib/api';
 import { redirectToCustomerVendorSignIn } from '@/lib/customerAuthRedirect';
-import { isVendorRole } from '@/lib/roles';
+import { getActiveRole, isVendorRole, setActiveRole, VENDOR_ROLE } from '@/lib/roles';
 import { isBusinessVerified, resolveVendorPortalPath, vendorVerificationPath, type VendorPortalPath } from '@/lib/verification';
 import FullScreenLogoLoader from '@/components/FullScreenLogoLoader';
 
@@ -23,6 +23,12 @@ export default function VendorProtectedRoute({ children }: VendorProtectedRouteP
         return;
       }
 
+      const activeRole = getActiveRole();
+      if (activeRole && !isVendorRole(activeRole)) {
+        setStatus('denied');
+        return;
+      }
+
       const { data, error } = await vendorAuth.getProfile();
       if (cancelled) return;
 
@@ -31,6 +37,7 @@ export default function VendorProtectedRoute({ children }: VendorProtectedRouteP
         return;
       }
 
+      setActiveRole(VENDOR_ROLE);
       setStatus('allowed');
     };
 
@@ -76,6 +83,12 @@ export function VendorVerifiedRoute({ children }: VendorVerifiedRouteProps) {
         return;
       }
 
+      const activeRole = getActiveRole();
+      if (activeRole && !isVendorRole(activeRole)) {
+        setStatus('denied');
+        return;
+      }
+
       const { data, error } = await vendorAuth.getProfile();
       if (cancelled) return;
 
@@ -83,6 +96,8 @@ export function VendorVerifiedRoute({ children }: VendorVerifiedRouteProps) {
         setStatus('denied');
         return;
       }
+
+      setActiveRole(VENDOR_ROLE);
 
       if (!isBusinessVerified(data as VendorProfile)) {
         const path = await resolveVendorPortalPath(data);

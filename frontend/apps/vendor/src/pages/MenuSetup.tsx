@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import CompactUploadZone from '@/components/CompactUploadZone';
 import MenuItemRow from '@/components/MenuItemRow';
-import MenuSetupOptionList, {
-  menuSetupOptionsDividerClassName,
-  menuSetupOptionsListWrapClassName,
-  menuSetupOptionsRowClassName,
-  menuSetupUploadBoxClassName,
-  menuSetupUploadColumnClassName,
-} from '@/components/MenuSetupOptionList';
+import MenuSetupOptionList from '@/components/MenuSetupOptionList';
 import {
-  RegistrationBackButton,
-  RegistrationPageTitle,
-  RegistrationSectionHeader,
-  RegistrationSkipButton,
+  RegistrationPageHeader,
   RegistrationStepFooter,
 } from '@/components/RegistrationHeader';
 import RegistrationPageShell from '@/components/RegistrationPageShell';
@@ -28,7 +20,6 @@ import { catalogCopyFor } from '@/lib/catalogCopy';
 import {
   MENU_SCAN_ACCEPT,
   MENU_SCAN_ACCEPT_HINT,
-  MENU_SETUP_PAGE_SUBTITLE,
   MENU_UPLOAD_ACCEPT,
   MENU_UPLOAD_ACCEPT_HINT,
   createEmptyMenuItem,
@@ -53,7 +44,7 @@ export default function MenuSetup() {
     getCachedBusinessType(),
   );
   const [catalogReady, setCatalogReady] = useState(() => Boolean(getCachedBusinessType()));
-  const [option, setOption] = useState<MenuSetupOptionId | null>(null);
+  const [option, setOption] = useState<MenuSetupOptionId | null>('scan');
   const [items, setItems] = useState<MenuItemDraft[]>([
     createEmptyMenuItem(),
     createEmptyMenuItem(),
@@ -66,6 +57,7 @@ export default function MenuSetup() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [statusInfo, setStatusInfo] = useState<string | null>(null);
+  const menuPickerRef = useRef<HTMLInputElement>(null);
 
   const copy = useMemo(
     () => (businessType ? catalogCopyFor(businessType) : null),
@@ -75,12 +67,25 @@ export default function MenuSetup() {
     () =>
       copy
         ? ([
-            { id: 'scan' as const, label: copy.scanLabel },
-            { id: 'upload' as const, label: copy.uploadLabel },
-            { id: 'manual' as const, label: copy.manualLabel },
+            {
+              id: 'scan' as const,
+              label: businessType === 'Restaurant' ? 'Scan your menu' : copy.scanLabel,
+              description: 'Snap a photo and we will read it for you',
+              badge: 'Fastest',
+            },
+            {
+              id: 'upload' as const,
+              label: 'Upload a file',
+              description: 'PDF, photo or spreadsheet',
+            },
+            {
+              id: 'manual' as const,
+              label: businessType === 'Restaurant' ? 'Add dish by dish' : copy.manualLabel,
+              description: 'Full control, one item at a time',
+            },
           ] as const)
         : [],
-    [copy],
+    [businessType, copy],
   );
 
   const showUploadZone = option === 'scan' || option === 'upload';
@@ -183,7 +188,13 @@ export default function MenuSetup() {
   };
 
   const goToDocumentation = () => {
-    navigate('/verify-business/documentation-processing');
+    navigate('/verify-business/documentation', {
+      state: {
+        businessType,
+        returningFromMenu: true,
+        readOnly: !showDocumentationLink,
+      },
+    });
   };
 
   const removeItem = (index: number) => {
@@ -310,6 +321,14 @@ export default function MenuSetup() {
     await finishMenuSetup();
   };
 
+  const handleMenuAction = () => {
+    if (showUploadZone && !menuFile) {
+      menuPickerRef.current?.click();
+      return;
+    }
+    void handleNext();
+  };
+
   const scrollToTop = () => {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -317,108 +336,136 @@ export default function MenuSetup() {
   if (!catalogReady || !copy) {
     return (
       <RegistrationPageShell fillViewport>
-        <div className="relative z-20 mb-4 flex shrink-0 items-center justify-between py-1 max-[500px]:mb-2">
-          {showDocumentationLink ? (
-            <RegistrationBackButton onClick={goToDocumentation} />
-          ) : (
-            <span />
-          )}
-          <RegistrationSkipButton onClick={() => void finishMenuSetup()} />
-        </div>
+        <RegistrationPageHeader
+          title={copy?.pageTitle ?? catalogCopyFor(businessType).pageTitle}
+          subtitle={copy?.pageSubtitle ?? catalogCopyFor(businessType).pageSubtitle}
+          activeStep={4}
+          totalSteps={4}
+          onBack={goToDocumentation}
+        />
         <div className="flex min-h-0 flex-1 items-center justify-center">
-          <p className="text-base text-gray-500">Loading…</p>
+          <p className="text-base text-vendor-muted">Loading…</p>
         </div>
       </RegistrationPageShell>
     );
   }
 
-  const nextLabel = extracting ? 'Reading…' : saving ? 'Saving…' : 'Next';
+  const nextLabel = extracting
+    ? 'Reading…'
+    : saving
+      ? 'Saving…'
+      : showUploadZone && !menuFile
+        ? option === 'scan'
+          ? 'Scan my menu'
+          : 'Upload a file'
+        : option === 'manual'
+          ? 'Continue'
+          : 'Save menu';
+  const menuActionDisabled =
+    extracting ||
+    saving ||
+    (option === 'manual' ? !hasSavableItems : Boolean(menuFile) && !hasSavableItems);
 
   return (
     <RegistrationPageShell fillViewport>
-      <div className="relative z-20 mb-4 flex shrink-0 items-center justify-between py-1 max-[500px]:mb-2">
-        {showDocumentationLink ? (
-          <RegistrationBackButton onClick={goToDocumentation} />
-        ) : (
-          <span />
-        )}
-        <RegistrationSkipButton onClick={() => void finishMenuSetup()} />
-      </div>
+      <RegistrationPageHeader
+        title={copy.pageTitle}
+        subtitle={copy.pageSubtitle}
+        activeStep={4}
+        totalSteps={4}
+        onBack={goToDocumentation}
+      />
 
       <section className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto pb-2 [scrollbar-gutter:stable]"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6 [scrollbar-gutter:stable]"
         >
-          <RegistrationPageTitle
-            title={copy.pageTitle}
-            subtitle={MENU_SETUP_PAGE_SUBTITLE}
-            className="mb-10 max-[500px]:mb-6"
+          <MenuSetupOptionList
+            value={option}
+            options={setupOptions}
+            onChange={handleOptionChange}
           />
 
-          <RegistrationSectionHeader
-            title={copy.sectionTitle}
-            description={copy.sectionDescription}
+          <input
+            ref={menuPickerRef}
+            type="file"
+            accept={uploadAccept}
+            capture={option === 'scan' ? 'environment' : undefined}
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              event.target.value = '';
+              handleUpload(file);
+            }}
+            aria-label={option === 'scan' ? 'Scan your menu' : 'Upload a menu file'}
           />
 
-          <div className="mb-6 mt-6 max-[500px]:mb-4 max-[500px]:mt-4">
-            <h3 className="text-xl font-semibold text-gray-900 max-[500px]:text-base">
-              {copy.uploadOptionsTitle}
-            </h3>
-            <p className="mt-1 text-base text-gray-600 max-[500px]:text-sm">
-              {copy.uploadOptionsDescription}
-            </p>
+          {showUploadZone && menuFile ? (
+            <CompactUploadZone
+              key={option}
+              variant={option === 'scan' ? 'scan' : 'upload'}
+              accept={uploadAccept}
+              acceptHint={uploadAcceptHint}
+              capture={option === 'scan' ? 'environment' : undefined}
+              emptyLabel={option === 'scan' ? copy.scanEmptyLabel : copy.uploadEmptyLabel}
+              previewUrl={imagePreviewUrl}
+              fileName={imagePreviewUrl ? null : menuFile.name}
+              fileTypeLabel={
+                imagePreviewUrl ? null : menuFileTypeLabel(menuFile)
+              }
+              error={uploadError}
+              onFileSelect={handleUpload}
+            />
+          ) : null}
 
-            <div className={menuSetupOptionsRowClassName}>
-              <div className={menuSetupOptionsListWrapClassName}>
-                <MenuSetupOptionList
-                  value={option}
-                  options={setupOptions}
-                  onChange={handleOptionChange}
-                />
-              </div>
-
-              <div className={menuSetupUploadColumnClassName}>
-                <div className={menuSetupOptionsDividerClassName} aria-hidden />
-                {showUploadZone ? (
-                  <div className={menuSetupUploadBoxClassName}>
-                    <CompactUploadZone
-                      key={option}
-                      variant={option === 'scan' ? 'scan' : 'upload'}
-                      accept={uploadAccept}
-                      acceptHint={uploadAcceptHint}
-                      capture={option === 'scan' ? 'environment' : undefined}
-                      emptyLabel={
-                        option === 'scan' ? copy.scanEmptyLabel : copy.uploadEmptyLabel
-                      }
-                      previewUrl={imagePreviewUrl}
-                      fileName={imagePreviewUrl ? null : menuFile?.name}
-                      fileTypeLabel={
-                        imagePreviewUrl || !menuFile ? null : menuFileTypeLabel(menuFile)
-                      }
-                      error={uploadError}
-                      onFileSelect={handleUpload}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            <hr className="mt-1 mb-1 border-gray-400" />
-          </div>
+          <article className="rounded-2xl border border-vendor-border bg-vendor-surface p-3">
+            <h2 className="mb-2 text-xs font-semibold text-vendor-text">
+              You are almost live
+            </h2>
+            <ul className="space-y-2">
+              {[
+                'Business details',
+                showDocumentationLink ? 'Documents to review' : 'Documents in review',
+                'Menu',
+              ].map((label, index) => {
+                const complete = index < 2;
+                return (
+                  <li
+                    key={label}
+                    className={[
+                      'flex items-center gap-2 text-xs',
+                      complete ? 'text-vendor-muted' : 'text-vendor-text',
+                    ].join(' ')}
+                  >
+                    <span
+                      className={[
+                        'flex size-4 shrink-0 items-center justify-center rounded-full',
+                        complete ? 'bg-green-600 text-white' : 'border-2 border-vendor-muted',
+                      ].join(' ')}
+                      aria-hidden
+                    >
+                      {complete ? <Check size={11} strokeWidth={3} /> : null}
+                    </span>
+                    {label}
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
 
           {extracting ? (
-            <p className="mb-4 text-sm text-gray-600">Reading products from your file…</p>
+            <p className="text-sm text-vendor-muted">Reading products from your file…</p>
           ) : null}
 
           {statusInfo && !extracting ? (
-            <p className="mb-4 text-sm text-gray-600" role="status">
+            <p className="text-sm text-vendor-muted" role="status">
               {statusInfo}
             </p>
           ) : null}
 
-          {option ? (
-            <div className="space-y-8 max-[500px]:space-y-5">
+          {option === 'manual' || menuFile ? (
+            <div className="space-y-5 max-[500px]:space-y-4">
               {items.map((item, index) => (
                 <MenuItemRow
                   key={item.id}
@@ -434,7 +481,7 @@ export default function MenuSetup() {
           ) : null}
 
           {saveError ? (
-            <p className="mt-4 text-sm text-red-600" role="alert">
+            <p className="text-sm text-red-600" role="alert">
               {saveError}
             </p>
           ) : null}
@@ -444,12 +491,23 @@ export default function MenuSetup() {
           <ScrollToTopButton visible={showScrollTop} onClick={scrollToTop} />
           <RegistrationStepFooter
             sticky
-            showDivider={Boolean(option)}
-            onNext={() => {
-              void handleNext();
-            }}
+            onNext={handleMenuAction}
             label={nextLabel}
-            disabled={!canProceed}
+            disabled={menuActionDisabled}
+            icon={
+              showUploadZone && !menuFile && option === 'scan'
+                ? `${import.meta.env.BASE_URL}assets/Vendor icons/PNG/scan-line.png`
+                : undefined
+            }
+            afterButton={
+              <button
+                type="button"
+                onClick={() => void finishMenuSetup()}
+                className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text"
+              >
+                Skip, I will add dishes later
+              </button>
+            }
           />
         </div>
       </section>

@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@theme {
+@theme inline {
   --color-background: hsl(0 0% 0%);
   --color-foreground: hsl(0 0% 100%);
   --color-primary: hsl(15 91% 47%);
@@ -10,7 +10,209 @@
   --color-muted: hsl(0 0% 40%);
   --color-muted-foreground: hsl(0 0% 78%);
   --color-surface: hsl(0 0% 12%);
+  --color-vendor-canvas: var(--vendor-canvas);
+  --color-vendor-header: var(--vendor-header);
+  --color-vendor-search: var(--vendor-search);
+  --color-vendor-surface: var(--vendor-surface);
+  --color-vendor-text: var(--vendor-text);
+  --color-vendor-muted: var(--vendor-muted);
+  --color-vendor-border: var(--vendor-border);
+  --color-vendor-subtle: var(--vendor-subtle);
+  --color-vendor-input: var(--vendor-input);
   --font-poppins: 'Poppins', sans-serif;
+}
+
+.vendor-app {
+  --vendor-canvas: #f3f9ff;
+  --vendor-header: rgb(243 249 255 / 95%);
+  --vendor-search: #ffffff;
+  --vendor-surface: #ffffff;
+  --vendor-text: #111111;
+  --vendor-muted: #6a6a6a;
+  --vendor-border: #c0c0c0;
+  --vendor-subtle: #ebebeb;
+  --vendor-input: #f0f0f0;
+  color-scheme: light;
+}
+
+.vendor-app[data-theme='dark'] {
+  --vendor-canvas: #000000;
+  --vendor-header: rgb(0 0 0 / 95%);
+  --vendor-search: #252525;
+  --vendor-surface: #111111;
+  --vendor-text: #f5f5f5;
+  --vendor-muted: #b8b8b8;
+  --vendor-border: #383838;
+  --vendor-subtle: #252525;
+  --vendor-input: #3a3a3a;
+  color-scheme: dark;
+}
+
+.vendor-registration {
+  font-size: 13px;
+  --spacing: 0.2rem;
+  --text-xs: 0.625rem;
+  --text-sm: 0.75rem;
+  --text-base: 0.8125rem;
+  --text-lg: 0.875rem;
+  --text-xl: 0.9375rem;
+  --text-2xl: 1.125rem;
+  --text-3xl: 1.25rem;
+}
+
+.vendor-registration .registration-next-button {
+  padding-block: 12px !important;
+  font-size: 18px !important;
+}
+
+.vendor-registration .registration-next-footer {
+  padding-bottom: 2.5rem;
+}
+
+@media (max-width: 500px) {
+  .vendor-registration .registration-next-button {
+    padding-block: 10px !important;
+  }
+
+  .vendor-registration .registration-next-footer {
+    padding-bottom: 1.5rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1199px) {
+  .vendor-registration {
+    --spacing: 0.25rem;
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 1.875rem;
+  }
+
+  .vendor-registration [class*='text-[9px]'] {
+    font-size: 0.75rem;
+  }
+
+  .vendor-registration [class*='text-[10px]'] {
+    font-size: 0.8125rem;
+  }
+
+  .vendor-registration [class*='text-[11px]'] {
+    font-size: 0.875rem;
+  }
+
+  .vendor-registration [class*='text-[13px]'] {
+    font-size: 1rem;
+  }
+}
+
+.vendor-registration[data-theme='dark'] {
+  background-color: var(--vendor-canvas);
+  background-image: none !important;
+}
+
+.vendor-registration[data-theme='dark'] [class~='text-gray-900'],
+.vendor-registration[data-theme='dark'] [class~='text-black'] {
+  color: var(--vendor-text);
+}
+
+.vendor-registration[data-theme='dark'] [class~='text-gray-600'],
+.vendor-registration[data-theme='dark'] [class~='text-gray-400'] {
+  color: var(--vendor-muted);
+}
+
+.vendor-registration[data-theme='dark'] input,
+.vendor-registration[data-theme='dark'] select,
+.vendor-registration[data-theme='dark'] textarea {
+  color: var(--vendor-text);
+  color-scheme: dark;
+}
+
+.vendor-registration[data-theme='dark'] .vendor-onboarding-icon,
+.vendor-registration .vendor-onboarding-icon--inverted {
+  filter: brightness(0) invert(1);
+}
+
+.vendor-registration[data-theme='dark'] [class~='bg-[#e5f6e8]'] {
+  background-color: #0b3511;
+}
+
+.vendor-registration[data-theme='dark'] [class~='text-[#147d32]'] {
+  color: #68d77b;
+}
+
+/* Keep existing vendor pages themeable while leaving branded action colors intact. */
+.vendor-app[data-theme='dark'] [class~='bg-white'],
+.vendor-app[data-theme='dark'] [class~='bg-white/95'],
+.vendor-app[data-theme='dark'] [class~='bg-[#fdfdfd]'],
+.vendor-app[data-theme='dark'] [class~='bg-[#f3f9ff]'] {
+  background-color: var(--vendor-surface);
+  box-shadow: 0 0 0 1px var(--vendor-border);
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#ebebeb]'],
+.vendor-app[data-theme='dark'] [class~='bg-[#ebebebb2]'],
+.vendor-app[data-theme='dark'] [class~='bg-[#e3e3e3]/90'] {
+  background-color: var(--vendor-subtle);
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#f6f6f6]'] {
+  background-color: var(--vendor-canvas);
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#d9d9d9]'],
+.vendor-app[data-theme='dark'] [class~='bg-[#c0c0c0]'] {
+  background-color: #292929;
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#ddffdd]'],
+.vendor-app[data-theme='dark'] [class~='bg-[#77ff77]/25'],
+.vendor-app[data-theme='dark'] [class~='bg-[#92ff92]/80'] {
+  background-color: #0b3511;
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#ffa17d]/25'],
+.vendor-app[data-theme='dark'] [class~='bg-[#ffa17d]/40'] {
+  background-color: #402315;
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#a3ceff]/40'] {
+  background-color: #0b2238;
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#c0c0c0]/50'] {
+  background-color: #333333;
+}
+
+.vendor-app[data-theme='dark'] [class~='bg-[#111111]'] {
+  background-color: #111111;
+}
+
+.vendor-app[data-theme='dark'] [class~='text-[#111111]'],
+.vendor-app[data-theme='dark'] [class~='text-[#111111]/70'],
+.vendor-app[data-theme='dark'] [class~='text-black'],
+.vendor-app[data-theme='dark'] [class~='text-[#272727]'] {
+  color: var(--vendor-text);
+}
+
+.vendor-app[data-theme='dark'] [class~='text-[#6a6a6a]'],
+.vendor-app[data-theme='dark'] [class~='text-[#c0c0c0]'],
+.vendor-app[data-theme='dark'] [class~='text-gray-400'] {
+  color: var(--vendor-muted);
+}
+
+.vendor-app[data-theme='dark'] [class~='text-[#0051ae]'] {
+  color: #6eb4ff;
+}
+
+.vendor-app[data-theme='dark'] [class~='border-[#111111]'],
+.vendor-app[data-theme='dark'] [class~='border-[#c0c0c0]'],
+.vendor-app[data-theme='dark'] [class~='border-black/10'],
+.vendor-app[data-theme='dark'] [class~='border-black/15'],
+.vendor-app[data-theme='dark'] [class~='border-black/20'] {
+  border-color: var(--vendor-border);
 }
 
 @layer base {

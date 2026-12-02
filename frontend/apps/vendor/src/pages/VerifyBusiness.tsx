@@ -1,104 +1,197 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Check, Clock, ChevronDown } from 'lucide-react';
 import {
   FormField,
-  FormSelect,
+  formInputClassName,
   FormTextInput,
 } from '@/components/FormField';
 import {
   RegistrationPageHeader,
-  RegistrationSectionHeader,
   RegistrationStepFooter,
 } from '@/components/RegistrationHeader';
 import RegistrationPageShell from '@/components/RegistrationPageShell';
 import UploadField from '@/components/UploadField';
 import type { BusinessRegistrationFormData } from '@/lib/businessRegistration';
-import { BUSINESS_TYPES } from '@/lib/businessDocumentation';
+import {
+  BUSINESS_TYPES,
+  type BusinessTypeKey,
+} from '@/lib/businessDocumentation';
+import VendorOnboardingIcon from '@/components/VendorOnboardingIcon';
 import { vendorApi, vendorAuth } from '@/lib/api';
 import BusinessActiveHoursFields, {
   DEFAULT_ACTIVE_HOURS,
   activeHoursToPayload,
   activeHoursValidationError,
+  createEmptyHoursRange,
   type ActiveHoursValue,
+  type Meridiem,
+  type WeekdayIndex,
 } from '@/components/BusinessActiveHoursFields';
 import BusinessLocationFields from '@/components/BusinessLocationFields';
 import { parseCoordinateInput } from '@/lib/locationGeocoding';
 import { MAX_IMAGE_UPLOAD_BYTES } from '@/lib/uploadLimits';
 import { UPLOADS_IN_PROGRESS_MESSAGE } from '@fast-bites/shared';
 
-const TOTAL_STEPS = 4;
-
-function validateStep(
-  step: number,
-  values: {
-    businessName: string;
-    businessOwner: string;
-    businessType: string;
-    activeHours: ActiveHoursValue;
-    phone: string;
-    contactPerson: string;
-    email: string;
-    address: string;
-    landmark: string;
-    bankName: string;
-    accountNumber: string;
-    accountName: string;
+const BUSINESS_TYPE_OPTIONS: Array<{
+  type: BusinessTypeKey;
+  title: string;
+  description: string;
+  icon: string;
+}> = [
+  {
+    type: 'Restaurant',
+    title: 'Restaurant',
+    description: 'Cooked meals, fast food and drinks',
+    icon: 'utensils.png',
   },
-): string | null {
-  const required = (value: string, label: string) =>
-    value.trim() ? null : `${label} is required.`;
+  {
+    type: 'Pharmacy',
+    title: 'Pharmacy',
+    description: 'Medicines, health and wellness items',
+    icon: 'cross.png',
+  },
+  {
+    type: 'Shop',
+    title: 'Shop or market',
+    description: 'Groceries, provisions and fresh produce',
+    icon: 'store.png',
+  },
+];
 
-  switch (step) {
-    case 1: {
-      const base =
-        required(values.businessName, 'Business name') ??
-        required(values.businessOwner, 'Business owner') ??
-        required(values.businessType, 'Business type');
-      if (base) return base;
-      return activeHoursValidationError(values.activeHours);
-    }
-    case 2:
-      return (
-        required(values.phone, 'Phone') ??
-        required(values.contactPerson, 'Contact person') ??
-        required(values.email, 'Email')
-      );
-    case 3:
-      return required(values.address, 'Address') ?? required(values.landmark, 'Landmark');
-    case 4:
-      return (
-        required(values.bankName, 'Bank name') ??
-        required(values.accountNumber, 'Account number') ??
-        required(values.accountName, 'Account holder name')
-      );
-    default:
-      return null;
+interface RegistrationLocationState {
+  registration?: BusinessRegistrationFormData;
+}
+
+function parseRegistrationTime(value?: string | null): {
+  time: string;
+  meridiem: Meridiem;
+} {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value ?? '');
+  if (!match) return { time: '', meridiem: 'am' };
+
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute > 59) {
+    return { time: '', meridiem: 'am' };
   }
+  const displayHour = hour % 12 || 12;
+
+  return {
+    time: `${String(displayHour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+    meridiem: hour >= 12 ? 'pm' : 'am',
+  };
+}
+
+function daysInRange(startDay: number, endDay: number): WeekdayIndex[] {
+  const days: WeekdayIndex[] = [];
+  let day = startDay;
+  for (let count = 0; count < 7; count += 1) {
+    if (day < 0 || day > 6) return [];
+    days.push(day as WeekdayIndex);
+    if (day === endDay) return days;
+    day = (day + 1) % 7;
+  }
+  return days;
+}
+
+function initialActiveHours(
+  registration?: BusinessRegistrationFormData,
+): ActiveHoursValue {
+  const savedRanges = registration?.hourRanges?.length
+    ? registration.hourRanges
+    : registration?.workingDays?.length
+      ? registration.workingDays.map((day) => ({
+          startDay: day,
+          endDay: day,
+          openingTime: registration.openingTime ?? '',
+          closingTime: registration.closingTime ?? '',
+        }))
+      : [];
+
+  if (!savedRanges.length) return DEFAULT_ACTIVE_HOURS;
+
+  const groupedRanges = new Map<string, ActiveHoursValue['ranges'][number]>();
+  for (const range of savedRanges) {
+    const opening = parseRegistrationTime(range.openingTime);
+    const closing = parseRegistrationTime(range.closingTime);
+    const key = [
+      opening.time,
+      opening.meridiem,
+      closing.time,
+      closing.meridiem,
+    ].join('-');
+    const existing = groupedRanges.get(key);
+    const days = daysInRange(range.startDay, range.endDay);
+
+    if (existing) {
+      existing.days = [...new Set([...existing.days, ...days])].sort((a, b) => a - b);
+    } else {
+      groupedRanges.set(key, {
+        ...createEmptyHoursRange(),
+        days,
+        openingTime: opening.time,
+        openingMeridiem: opening.meridiem,
+        closingTime: closing.time,
+        closingMeridiem: closing.meridiem,
+      });
+    }
+  }
+
+  return { ranges: [...groupedRanges.values()] };
+}
+
+function isMissingAdditionalDetails(values: {
+  businessOwner: string;
+  contactPerson: string;
+  email: string;
+  landmark: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+}) {
+  return Object.values(values).some((value) => !value.trim());
 }
 
 export default function VerifyBusiness() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const registrationState = location.state as RegistrationLocationState | null;
+  const savedRegistration = registrationState?.registration;
   const [step, setStep] = useState(1);
   const [stepError, setStepError] = useState<string | null>(null);
-
-  const [businessName, setBusinessName] = useState('');
-  const [businessOwner, setBusinessOwner] = useState('');
-  const [businessType, setBusinessType] = useState('');
-  const [activeHours, setActiveHours] = useState<ActiveHoursValue>(DEFAULT_ACTIVE_HOURS);
-  const [phone, setPhone] = useState('');
-  const [contactPerson, setContactPerson] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
-  const [bankName, setBankName] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [accountName, setAccountName] = useState('');
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [businessName, setBusinessName] = useState(savedRegistration?.businessName ?? '');
+  const [description, setDescription] = useState(savedRegistration?.description ?? '');
+  const [businessOwner, setBusinessOwner] = useState(savedRegistration?.businessOwner ?? '');
+  const [businessType, setBusinessType] = useState<BusinessTypeKey | null>(
+    (BUSINESS_TYPES.find((type) => type === savedRegistration?.businessType) ?? null),
+  );
+  const [activeHours, setActiveHours] = useState<ActiveHoursValue>(() =>
+    initialActiveHours(savedRegistration),
+  );
+  const [phone, setPhone] = useState(savedRegistration?.phone ?? '');
+  const [contactPerson, setContactPerson] = useState(savedRegistration?.contactPerson ?? '');
+  const [email, setEmail] = useState(savedRegistration?.email ?? '');
+  const [address, setAddress] = useState(savedRegistration?.address ?? '');
+  const [landmark, setLandmark] = useState(savedRegistration?.landmark ?? '');
+  const [latitude, setLatitude] = useState(
+    savedRegistration?.latitude == null ? '' : String(savedRegistration.latitude),
+  );
+  const [longitude, setLongitude] = useState(
+    savedRegistration?.longitude == null ? '' : String(savedRegistration.longitude),
+  );
+  const [bankName, setBankName] = useState(savedRegistration?.bankName ?? '');
+  const [accountNumber, setAccountNumber] = useState(savedRegistration?.accountNumber ?? '');
+  const [accountName, setAccountName] = useState(savedRegistration?.accountName ?? '');
+  const [moreDetailsOpen, setMoreDetailsOpen] = useState(Boolean(savedRegistration));
+  const [logoUrl, setLogoUrl] = useState<string | null>(savedRegistration?.logoUrl ?? null);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(
+    savedRegistration?.coverImageUrl ?? null,
+  );
+  const [logoPreview, setLogoPreview] = useState<string | null>(savedRegistration?.logoUrl ?? null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(
+    savedRegistration?.coverImageUrl ?? null,
+  );
   const [logoUploading, setLogoUploading] = useState(false);
   const [coverUploading, setCoverUploading] = useState(false);
   const [logoUploadError, setLogoUploadError] = useState<string | null>(null);
@@ -107,16 +200,28 @@ export default function VerifyBusiness() {
   useEffect(() => {
     let cancelled = false;
 
-    const loadAccountEmail = async () => {
-      const { data } = await vendorAuth.getSession();
-      const accountEmail = data.session?.user?.email?.trim();
-      if (!cancelled && accountEmail) {
-        setEmail((current) => current || accountEmail);
+    const loadAccountDetails = async () => {
+      const [{ data: session }, profileResult] = await Promise.all([
+        vendorAuth.getSession(),
+        vendorAuth.getProfile(),
+      ]);
+      if (cancelled) return;
+
+      const accountEmail = session.session?.user?.email?.trim();
+      if (accountEmail) setEmail((current) => current || accountEmail);
+
+      const profile = profileResult.data;
+      const profileName = [profile?.first_name, profile?.last_name]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      if (profileName) {
+        setBusinessOwner((current) => current || profileName);
+        setContactPerson((current) => current || profileName);
       }
     };
 
-    void loadAccountEmail();
-
+    void loadAccountDetails();
     return () => {
       cancelled = true;
     };
@@ -151,55 +256,58 @@ export default function VerifyBusiness() {
     setPreview(result.data.url);
   };
 
-  const handleLogoSelect = (file: File | null) => {
-    if (!file) return;
-    void uploadImage(file, 'logo');
-  };
-
-  const handleCoverSelect = (file: File | null) => {
-    if (!file) return;
-    void uploadImage(file, 'cover');
-  };
-
-  const handleNext = () => {
-    if (step === 1 && (logoUploading || coverUploading)) {
-      setStepError(UPLOADS_IN_PROGRESS_MESSAGE);
+  const handleContinue = () => {
+    if (step === 1) {
+      if (!businessType) {
+        setStepError('Choose the type of business you sell.');
+        return;
+      }
+      setStepError(null);
+      setStep(2);
       return;
     }
 
-    const error = validateStep(step, {
-      businessName,
+    const requiredValues: Array<[string, string]> = [
+      [businessName, 'Business name'],
+      [phone, 'Business phone'],
+      [address, 'Pickup address'],
+      [landmark, 'Nearest landmark'],
+      [businessOwner, 'Business owner'],
+      [contactPerson, 'Contact person'],
+      [email, 'Email'],
+      [bankName, 'Bank name'],
+      [accountNumber, 'Account number'],
+      [accountName, 'Account holder name'],
+    ];
+    const missingValue = requiredValues.find(([value]) => !value.trim());
+    const hoursError = activeHoursValidationError(activeHours);
+    const additionalDetailsMissing = isMissingAdditionalDetails({
       businessOwner,
-      businessType,
-      activeHours,
-      phone,
       contactPerson,
       email,
-      address,
       landmark,
       bankName,
       accountNumber,
       accountName,
     });
 
-    if (error) {
-      setStepError(error);
+    if (additionalDetailsMissing) setMoreDetailsOpen(true);
+    if (logoUploading || coverUploading) {
+      setStepError(UPLOADS_IN_PROGRESS_MESSAGE);
+      return;
+    }
+    if (missingValue || hoursError) {
+      setStepError(missingValue ? `${missingValue[1]} is required.` : hoursError);
       return;
     }
 
     setStepError(null);
-
-    if (step < TOTAL_STEPS) {
-      setStep((current) => current + 1);
-      return;
-    }
-
     const hours = activeHoursToPayload(activeHours);
-
     const payload: BusinessRegistrationFormData = {
       businessName,
+      description,
       businessOwner,
-      businessType,
+      businessType: businessType ?? BUSINESS_TYPES[0],
       logoUrl,
       coverImageUrl,
       phone,
@@ -227,139 +335,163 @@ export default function VerifyBusiness() {
     navigate('/verify-business/processing', { state: payload });
   };
 
+  const goBack = () => {
+    if (step > 1) {
+      setStep((current) => current - 1);
+      setStepError(null);
+      return;
+    }
+    navigate(-1);
+  };
+
   return (
     <RegistrationPageShell fillViewport>
-      <div className="shrink-0">
-        <RegistrationPageHeader
-          title="Details"
-          subtitle="Register to get your business onboard"
-          activeStep={step}
-          totalSteps={TOTAL_STEPS}
-        />
-      </div>
+      <RegistrationPageHeader
+        title={step === 1 ? 'What do you sell?' : 'Tell us about your kitchen'}
+        subtitle={
+          step === 1
+            ? 'Pick your business type. You can add more later.'
+            : 'This is what customers see when they find you.'
+        }
+        activeStep={step}
+        totalSteps={4}
+        onBack={goBack}
+      />
 
       <section className="relative flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto pb-2 [scrollbar-gutter:stable]">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-6 [scrollbar-gutter:stable]">
           {step === 1 ? (
-            <>
-              <RegistrationSectionHeader
-                title="Business information"
-                description="Provide the basic information to get started with us."
-              />
+            <div className="space-y-2.5">
+              {BUSINESS_TYPE_OPTIONS.map((option) => {
+                const selected =
+                  option.type === 'Shop'
+                    ? businessType === 'Shop' || businessType === 'Market'
+                    : businessType === option.type;
 
-              <div className="space-y-6 [color-scheme:light]">
-                <div className="grid gap-6 md:grid-cols-2">
-                  <FormField label="Business name" required>
-                    <FormTextInput
-                      type="text"
-                      value={businessName}
-                      onChange={(event) => setBusinessName(event.target.value)}
-                      placeholder="All You Can Eat"
-                      required
-                    />
-                  </FormField>
-
-                  <FormField label="Business Owner" required>
-                    <FormTextInput
-                      type="text"
-                      value={businessOwner}
-                      onChange={(event) => setBusinessOwner(event.target.value)}
-                      placeholder="John Doe"
-                      required
-                    />
-                  </FormField>
-                </div>
-
-                <FormField label="Business Type" required>
-                  <FormSelect
-                    value={businessType}
-                    onChange={(event) => setBusinessType(event.target.value)}
-                    required
+                return (
+                  <div
+                    key={option.type}
+                    className={[
+                      'rounded-2xl border p-3 transition',
+                      selected
+                        ? 'border-2 border-primary bg-primary/10'
+                        : 'border border-vendor-border/80 bg-vendor-subtle/60',
+                    ].join(' ')}
                   >
-                    <option value="" disabled>
-                      Select type
-                    </option>
-                    {BUSINESS_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </FormSelect>
-                </FormField>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBusinessType(option.type);
+                        setStepError(null);
+                      }}
+                      aria-pressed={selected}
+                      className="flex w-full items-center gap-3 text-left"
+                    >
+                      <span
+                        className={[
+                          'flex size-11 shrink-0 items-center justify-center rounded-xl',
+                          selected ? 'bg-primary' : 'bg-[#292929]',
+                        ].join(' ')}
+                      >
+                        <VendorOnboardingIcon name={option.icon} size="md" inverted />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-vendor-text">
+                          {option.title}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] text-vendor-muted">
+                          {option.description}
+                        </span>
+                      </span>
+                      <span
+                        className={[
+                          'flex size-5 shrink-0 items-center justify-center rounded-full border',
+                          selected
+                            ? 'border-primary bg-primary text-white'
+                            : 'border-vendor-muted text-transparent',
+                        ].join(' ')}
+                        aria-hidden
+                      >
+                        {selected ? <Check size={12} strokeWidth={3} /> : null}
+                      </span>
+                    </button>
 
-                <BusinessActiveHoursFields value={activeHours} onChange={setActiveHours} />
+                    {/* {selected && option.type === 'Shop' ? (
+                      <div className="ml-[3.5rem] mt-2.5 flex gap-2">
+                        {(['Shop', 'Market'] as const).map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => setBusinessType(type)}
+                            aria-pressed={businessType === type}
+                            className={[
+                              'rounded-full px-3 py-1 text-xs font-medium transition',
+                              businessType === type
+                                ? 'bg-primary text-white'
+                                : 'bg-vendor-subtle text-vendor-muted',
+                            ].join(' ')}
+                          >
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null} */}
+                  </div>
+                );
+              })}
 
-                <div className="grid gap-6 md:grid-cols-2">
-                  <UploadField
-                    label="Logo"
-                    maxBytes={MAX_IMAGE_UPLOAD_BYTES}
-                    previewUrl={logoPreview}
-                    uploading={logoUploading}
-                    error={logoUploadError}
-                    onFileSelect={handleLogoSelect}
-                    onValidationError={setLogoUploadError}
-                  />
-                  <UploadField
-                    label="Cover Image"
-                    maxBytes={MAX_IMAGE_UPLOAD_BYTES}
-                    previewUrl={coverPreview}
-                    uploading={coverUploading}
-                    error={coverUploadError}
-                    onFileSelect={handleCoverSelect}
-                    onValidationError={setCoverUploadError}
-                  />
-                </div>
+              <div className="flex items-center gap-2 rounded-xl bg-primary/15 px-2.5 py-2 text-[9px] text-vendor-text/80">
+                <Clock size={14} className="shrink-0 text-primary" aria-hidden />
+                <p>Takes about 5 minutes. You can finish setting up your business in a few steps.</p>
               </div>
-            </>
-          ) : null}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <FormField label="Business name" required>
+                <FormTextInput
+                  type="text"
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                  placeholder="Enter here"
+                  required
+                  className="rounded-xl border-vendor-border bg-vendor-input text-vendor-text placeholder:text-vendor-muted max-[500px]:rounded-lg"
+                />
+              </FormField>
 
-          {step === 2 ? (
-            <>
-              <RegistrationSectionHeader
-                title="Contact information"
-                description="How customers and delivery partners can reach you."
-              />
+              <FormField label="Business description">
+                <textarea
+                  value={description}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    const words = value.trim().split(/\s+/).filter(Boolean);
+                    setDescription(words.length > 300 ? words.slice(0, 300).join(' ') : value);
+                  }}
+                  placeholder="Not more than 300 words"
+                  rows={1}
+                  className={`${formInputClassName} resize-none`}
+                />
+              </FormField>
 
-              <div className="space-y-6 [color-scheme:light]">
-                <FormField label="Phone" required>
-                  <FormTextInput
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    placeholder="0000 000 0000"
-                    required
-                  />
-                </FormField>
-
-                <FormField label="Contact Person" required>
-                  <FormTextInput
-                    type="text"
-                    value={contactPerson}
-                    onChange={(event) => setContactPerson(event.target.value)}
-                    placeholder="John Doe"
-                    required
-                  />
-                </FormField>
-
-                <FormField label="Email" required>
-                  <FormTextInput
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="Allyoucaneat@gmail.com"
-                    required
-                  />
-                </FormField>
-              </div>
-            </>
-          ) : null}
-
-          {step === 3 ? (
-            <>
-              <RegistrationSectionHeader
-                title="Location"
-                description="Where customers and riders can find you."
-              />
+              <FormField label="Business phone" required>
+                <FormTextInput
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="0000 000 0000"
+                  required
+                  className="rounded-xl border-vendor-border bg-vendor-input text-vendor-text placeholder:text-vendor-muted max-[500px]:rounded-lg"
+                />
+              </FormField>
+              
+              <FormField label="Email" required>
+                      <FormTextInput
+                        type="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="Business email"
+                        required
+                      />
+                    </FormField>
 
               <BusinessLocationFields
                 address={address}
@@ -370,51 +502,106 @@ export default function VerifyBusiness() {
                 onLandmarkChange={setLandmark}
                 onLatitudeChange={setLatitude}
                 onLongitudeChange={setLongitude}
-              />
-            </>
-          ) : null}
-
-          {step === 4 ? (
-            <>
-              <RegistrationSectionHeader
-                title="Finance"
-                description="Where your earnings will be paid."
+                compact
               />
 
-              <div className="space-y-6 [color-scheme:light]">
-                <FormField label="Bank Name" required>
-                  <FormTextInput
-                    type="text"
-                    value={bankName}
-                    onChange={(event) => setBankName(event.target.value)}
-                    placeholder="Enter name here"
-                    required
-                  />
-                </FormField>
-
-                <FormField label="Account Number" required>
-                  <FormTextInput
-                    type="text"
-                    inputMode="numeric"
-                    value={accountNumber}
-                    onChange={(event) => setAccountNumber(event.target.value)}
-                    placeholder="xxx xxx xxxx"
-                    required
-                  />
-                </FormField>
-
-                <FormField label="Account Holder Name" required>
-                  <FormTextInput
-                    type="text"
-                    value={accountName}
-                    onChange={(event) => setAccountName(event.target.value)}
-                    placeholder="Enter name here"
-                    required
-                  />
-                </FormField>
+              <div>
+                <BusinessActiveHoursFields
+                  value={activeHours}
+                  onChange={setActiveHours}
+                />
               </div>
-            </>
-          ) : null}
+
+              <div className="overflow-hidden rounded-xl border border-vendor-border bg-vendor-surface">
+                <button
+                  type="button"
+                  onClick={() => setMoreDetailsOpen((open) => !open)}
+                  aria-expanded={moreDetailsOpen}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left"
+                >
+                  <span>
+                    <span className="block text-sm font-semibold text-vendor-text">
+                      More business details
+                    </span>
+                    <span className="mt-0.5 block text-[10px] text-vendor-muted">
+                      Owner, contact, payout and optional images
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[9px] font-medium text-primary">Required</span>
+                    <ChevronDown
+                      size={16}
+                      className={[
+                        'text-vendor-muted transition-transform',
+                        moreDetailsOpen ? 'rotate-180' : '',
+                      ].join(' ')}
+                    />
+                  </span>
+                </button>
+
+                {moreDetailsOpen ? (
+                  <div className="space-y-4 border-t border-vendor-border px-3 py-3">
+                    <div className="space-y-3 border-t border-vendor-border pt-3">
+                      <p className="text-xs font-semibold text-vendor-text">Payout account</p>
+                      <FormField label="Bank name" required>
+                        <FormTextInput
+                          type="text"
+                          value={bankName}
+                          onChange={(event) => setBankName(event.target.value)}
+                          placeholder="Bank name"
+                          required
+                        />
+                      </FormField>
+                      <FormField label="Account number" required>
+                        <FormTextInput
+                          type="text"
+                          inputMode="numeric"
+                          value={accountNumber}
+                          onChange={(event) => setAccountNumber(event.target.value)}
+                          placeholder="Account number"
+                          required
+                        />
+                      </FormField>
+                      <FormField label="Account holder name" required>
+                        <FormTextInput
+                          type="text"
+                          value={accountName}
+                          onChange={(event) => setAccountName(event.target.value)}
+                          placeholder="Name on the account"
+                          required
+                        />
+                      </FormField>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <UploadField
+                        label="Business logo (optional)"
+                        maxBytes={MAX_IMAGE_UPLOAD_BYTES}
+                        previewUrl={logoPreview}
+                        uploading={logoUploading}
+                        error={logoUploadError}
+                        onFileSelect={(file) => {
+                          if (file) void uploadImage(file, 'logo');
+                        }}
+                        onValidationError={setLogoUploadError}
+                      />
+                      <UploadField
+                        label="Cover image (optional)"
+                        maxBytes={MAX_IMAGE_UPLOAD_BYTES}
+                        previewUrl={coverPreview}
+                        uploading={coverUploading}
+                        error={coverUploadError}
+                        onFileSelect={(file) => {
+                          if (file) void uploadImage(file, 'cover');
+                        }}
+                        onValidationError={setCoverUploadError}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
 
           {stepError ? (
             <p className="mt-4 text-sm text-red-600" role="alert">
@@ -424,7 +611,11 @@ export default function VerifyBusiness() {
         </div>
 
         <div className="relative shrink-0">
-          <RegistrationStepFooter sticky onNext={handleNext} label="Next" />
+          <RegistrationStepFooter
+            sticky
+            onNext={handleContinue}
+            label="Continue"
+          />
         </div>
       </section>
     </RegistrationPageShell>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { vendorAuth } from '@/lib/api';
 import { redirectToCustomerVendorSignIn } from '@/lib/customerAuthRedirect';
-import { isVendorRole } from '@/lib/roles';
+import { getActiveRole, isVendorRole, setActiveRole, VENDOR_ROLE } from '@/lib/roles';
 import { resolveVendorPortalPath, type VendorPortalPath } from '@/lib/verification';
 import FullScreenLogoLoader from '@/components/FullScreenLogoLoader';
 
@@ -19,6 +19,12 @@ export default function VendorEntryRedirect() {
         return;
       }
 
+      const activeRole = getActiveRole();
+      if (activeRole && !isVendorRole(activeRole)) {
+        setTarget('sign-in');
+        return;
+      }
+
       const { data, error } = await vendorAuth.getProfile();
       if (cancelled) return;
 
@@ -27,6 +33,7 @@ export default function VendorEntryRedirect() {
         return;
       }
 
+      setActiveRole(VENDOR_ROLE);
       setTarget(await resolveVendorPortalPath(data));
     };
 

@@ -2,7 +2,8 @@ export const BUSINESS_TYPES = ['Restaurant', 'Shop', 'Pharmacy', 'Market'] as co
 
 export type BusinessTypeKey = (typeof BUSINESS_TYPES)[number];
 
-export const DOCUMENTATION_PAGE_SUBTITLE = 'Register to get your business onboard';
+export const DOCUMENTATION_PAGE_SUBTITLE =
+  'Upload clear photos. We review them within 24 hours.';
 
 export const DOCUMENTATION_SECTION_DESCRIPTION =
   'Used to verify your business and keep the platform trusted.';

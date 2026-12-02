@@ -1,5 +1,6 @@
 export interface BusinessRegistrationFormData {
   businessName: string;
+  description?: string | null;
   businessOwner: string;
   businessType: string;
   logoUrl?: string | null;
@@ -31,6 +32,7 @@ export interface BusinessRegistrationFormData {
 export function toBusinessRegistrationPayload(data: BusinessRegistrationFormData) {
   return {
     business_name: data.businessName,
+    description: data.description ?? null,
     business_owner: data.businessOwner,
     business_type: data.businessType,
     logo_url: data.logoUrl ?? null,

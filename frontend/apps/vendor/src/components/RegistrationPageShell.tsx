@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import VendorThemeToggle from '@/components/VendorThemeToggle';
+import { useVendorTheme } from '@/lib/vendorTheme';
 
 export const registrationBackgroundUrl = `${import.meta.env.BASE_URL}assets/Admin bg.png`;
 
@@ -26,15 +28,28 @@ export default function RegistrationPageShell({
   children,
   fillViewport = false,
 }: RegistrationPageShellProps) {
+  const [theme, setTheme] = useVendorTheme();
+
   return (
     <div
       className={[
-        'flex w-full flex-col bg-cover bg-center bg-no-repeat',
+        'vendor-app vendor-registration relative flex w-full flex-col bg-vendor-canvas bg-cover bg-center bg-no-repeat',
         registrationPageXClassName,
         fillViewport ? 'h-dvh overflow-hidden' : 'min-h-screen',
       ].join(' ')}
-      style={{ backgroundImage: `url("${registrationBackgroundUrl}")` }}
+      data-theme={theme}
+      style={
+        theme === 'light'
+          ? { backgroundImage: `url("${registrationBackgroundUrl}")` }
+          : undefined
+      }
     >
+      <div className="absolute right-4 top-4 z-20">
+        <VendorThemeToggle
+          theme={theme}
+          onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        />
+      </div>
       <div
         className={[
           'mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col bg-transparent',

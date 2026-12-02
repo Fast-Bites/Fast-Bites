@@ -210,6 +210,7 @@ async def submit_business_registration(
             await db.flush()
 
         business.name = payload.business_name.strip()
+        business.description = (payload.description or "").strip() or None
         business.owner_user_id = user_id
         business.owner_name = payload.business_owner.strip()
         business.business_type = payload.business_type.strip()

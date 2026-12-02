@@ -18,6 +18,8 @@ interface BusinessLocationFieldsProps {
   onLandmarkChange: (value: string) => void;
   onLatitudeChange: (value: string) => void;
   onLongitudeChange: (value: string) => void;
+  showLandmark?: boolean;
+  compact?: boolean;
 }
 
 /**
@@ -33,6 +35,8 @@ export default function BusinessLocationFields({
   onLandmarkChange,
   onLatitudeChange,
   onLongitudeChange,
+  showLandmark = true,
+  compact = false,
 }: BusinessLocationFieldsProps) {
   const [mapOpen, setMapOpen] = useState(false);
 
@@ -59,33 +63,60 @@ export default function BusinessLocationFields({
 
   return (
     <>
-      <div className="space-y-6 [color-scheme:light]">
-        <Button type="button" variant="primary" onClick={() => setMapOpen(true)}>
-          <span className="inline-flex items-center justify-center gap-2">
-            <MapPin size={18} />
-            Select on map
-          </span>
-        </Button>
+      <div className="space-y-3">
+        {!compact ? (
+          <Button type="button" variant="primary" onClick={() => setMapOpen(true)}>
+            <span className="inline-flex items-center justify-center gap-2">
+              <MapPin size={16} />
+              Select on map
+            </span>
+          </Button>
+        ) : null}
 
-        <FormField label="Address" required>
-          <FormTextInput
-            type="text"
-            value={address}
-            onChange={(event) => onAddressChange(event.target.value)}
-            placeholder="#2 Abc street"
-            required
-          />
+        <FormField label={compact ? 'Pickup address' : 'Address'} required>
+          <div className={compact ? 'relative' : undefined}>
+            {compact ? (
+              <MapPin
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-vendor-muted"
+                aria-hidden
+              />
+            ) : null}
+            <FormTextInput
+              type="text"
+              value={address}
+              onChange={(event) => onAddressChange(event.target.value)}
+              placeholder={compact ? '123 Nigeria road, Warri' : '#2 Abc street'}
+              required
+              className={
+                compact
+                  ? 'rounded-xl border-vendor-border bg-vendor-input py-2.5 pl-12 pr-20 text-vendor-text placeholder:text-vendor-muted max-[500px]:rounded-lg max-[500px]:pl-12'
+                  : ''
+              }
+            />
+            {compact ? (
+              <button
+                type="button"
+                onClick={() => setMapOpen(true)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-medium text-primary"
+              >
+                Use GPS
+              </button>
+            ) : null}
+          </div>
         </FormField>
 
-        <FormField label="Landmark" required>
-          <FormTextInput
-            type="text"
-            value={landmark}
-            onChange={(event) => onLandmarkChange(event.target.value)}
-            placeholder="Beside XYZ building"
-            required
-          />
-        </FormField>
+        {showLandmark ? (
+          <FormField label="Nearest landmark" required>
+            <FormTextInput
+              type="text"
+              value={landmark}
+              onChange={(event) => onLandmarkChange(event.target.value)}
+              placeholder="Beside XYZ building"
+              required
+            />
+          </FormField>
+        ) : null}
       </div>
 
       <LocationMapOverlay

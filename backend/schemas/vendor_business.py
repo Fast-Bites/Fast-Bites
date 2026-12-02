@@ -16,6 +16,7 @@ class HoursScheduleRange(BaseModel):
 
 class BusinessRegistrationRequest(BaseModel):
     business_name: str = Field(min_length=1)
+    description: Optional[str] = None
     business_owner: str = Field(min_length=1)
     business_type: str = Field(min_length=1)
     logo_url: Optional[str] = None

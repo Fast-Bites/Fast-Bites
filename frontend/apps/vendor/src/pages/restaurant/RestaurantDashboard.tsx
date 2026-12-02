@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TrendingUp } from 'lucide-react';
-import OrderStatusBadge from '@/components/restaurant/OrderStatusBadge';
+import { ChevronDown, ChevronUp, TrendingUp } from 'lucide-react';
 import StatCard from '@/components/restaurant/StatCard';
 import {
   BEST_SELLERS,
@@ -20,7 +20,7 @@ function StatIcon({ src, alt }: { src: string; alt: string }) {
 
 function DeltaBadge({ value }: { value: number }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#ddffdd] px-2 py-0.5 text-sm text-[#00af00]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#ddffdd] px-2 py-0.5 text-sm text-[#00af00] max-[380px]:hidden">
       <TrendingUp size={14} />
       {value}%
     </span>
@@ -43,15 +43,15 @@ function OrderActions({ order }: { order: DashboardOrder }) {
         <div className="flex w-full gap-1.5">
           <button
             type="button"
-            className={`${actionBtnClass} flex-1 bg-[#0060af] text-white`}
+            className={`${actionBtnClass} flex-1 rounded-full bg-[#00e600] py-2.5 text-[#000000]`}
           >
-            Accept
+            Accept order
           </button>
           <button
             type="button"
-            className={`${actionBtnClass} flex-1 bg-[#ff2c2c] text-white`}
+            className={`${actionBtnClass} flex-1 rounded-full border border-[#ff2c2c] py-2.5 text-white`}
           >
-            Cancel
+            Reject
           </button>
         </div>
       );
@@ -60,7 +60,7 @@ function OrderActions({ order }: { order: DashboardOrder }) {
         <div className="flex w-full gap-1.5">
           <Link
             to={detailsPath}
-            className={`${actionBtnClass} flex-1 border border-[#6a6a6a] text-[#111111]`}
+            className={`${actionBtnClass} flex-1 border border-[#6a6a6a] text-vendor-text`}
           >
             Details
           </Link>
@@ -82,7 +82,7 @@ function OrderActions({ order }: { order: DashboardOrder }) {
       return (
         <Link
           to={detailsPath}
-          className={`${actionBtnClass} w-full border border-[#6a6a6a] text-[#111111]`}
+          className={`${actionBtnClass} w-full border border-[#6a6a6a] text-vendor-text`}
         >
           Details
         </Link>
@@ -92,12 +92,97 @@ function OrderActions({ order }: { order: DashboardOrder }) {
   }
 }
 
-export default function RestaurantDashboard() {
+function DashboardOrderCard({ order }: { order: DashboardOrder }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <article className="rounded-[10px] border border-vendor-border bg-vendor-surface p-4 sm:p-5">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((open) => !open)}
+        className="w-full text-left"
+      >
+        <span className="flex items-center justify-between gap-3">
+          <span className="text-xs text-vendor-muted">
+            {order.id} <span aria-hidden="true">·</span> {order.time}
+          </span>
+          <span className="flex shrink-0 items-center gap-3">
+            <span className="rounded-full bg-[#5c210d] px-3 py-1 text-xs text-[#ff6930]">
+              New
+            </span>
+            {expanded ? (
+              <ChevronUp size={18} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={18} aria-hidden="true" />
+            )}
+          </span>
+        </span>
+        <span className="mt-1 block">
+          <strong className="text-lg font-bold text-vendor-text">
+            {order.customer ?? 'Customer'}
+          </strong>
+        </span>
+        {!expanded ? (
+          <>
+            <span className="mt-1 block text-sm text-vendor-muted">
+              {order.items}
+            </span>
+            <span className="mt-1 block text-lg font-bold text-vendor-text">
+              {order.total}
+            </span>
+          </>
+        ) : null}
+      </button>
+
+      {expanded ? (
+        <div className="mt-3 border-t border-vendor-border pt-3">
+          <div className="space-y-2 text-sm">
+            {(order.itemLines ?? []).map((line) => (
+              <div
+                key={line.name}
+                className="flex justify-between gap-3 text-vendor-muted"
+              >
+                <span>{line.name}</span>
+                <span className="shrink-0">{line.amount}</span>
+              </div>
+            ))}
+            <div className="flex justify-between gap-3 border-t border-vendor-border pt-2 font-bold text-vendor-text">
+              <span>Total</span>
+              <span>{order.total}</span>
+            </div>
+          </div>
+          {order.note ? (
+            <p className="mt-4 rounded-lg border border-[#766600] bg-[#403800] px-3 py-2 text-sm text-[#ffe600]">
+              Note: “{order.note}”
+            </p>
+          ) : null}
+          <div className="mt-4">
+            <OrderActions order={order} />
+          </div>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+export default function RestaurantDashboard({
+  businessName,
+}: {
+  businessName: string;
+}) {
+  const waitingOrders = DASHBOARD_ORDERS.slice(0, 2);
+
   return (
     <div className="space-y-8 pb-8">
-      <h2 className="text-[22px] font-bold text-[#111111] sm:text-[26px]">
-        Dashboard activities
-      </h2>
+      <section>
+        <h2 className="text-[22px] font-bold text-vendor-text sm:text-[26px]">
+          Hey, {businessName}
+        </h2>
+        <p className="mt-1 text-sm text-vendor-text sm:text-base">
+          Here’s how today is looking
+        </p>
+      </section>
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4">
         <StatCard
@@ -155,59 +240,20 @@ export default function RestaurantDashboard() {
 
       <section>
         <div className="mb-3 flex items-end justify-between gap-3">
-          <h3 className="text-[22px] font-bold text-[#111111]">Orders</h3>
+          <h3 className="text-lg font-bold text-vendor-text sm:text-[22px]">
+            Waiting for your response
+          </h3>
           <Link
             to="/orders"
-            className="text-[13px] text-[#111111] underline-offset-2 hover:underline font-medium"
+            className="shrink-0 text-[13px] font-medium text-primary underline-offset-2 hover:underline"
           >
-            See more
+            See orders
           </Link>
         </div>
-
-        <div className="overflow-x-auto rounded-[10px] bg-white shadow-[0px_4px_10px_rgba(0,0,0,0.05)]">
-          <div className="hidden min-w-[560px] grid-cols-[4.5rem_minmax(0,0.7fr)_4.5rem_minmax(6.75rem,auto)_minmax(8.5rem,auto)] gap-3 bg-[#111111] px-3 py-3 text-center text-sm text-white min-[600px]:grid min-[600px]:px-4">
-            <span>Order ID</span>
-            <span>Items</span>
-            <span>Time</span>
-            <span>Status</span>
-            <span>Actions</span>
-          </div>
-
-          <ul className="divide-y divide-[#c0c0c0]">
-            {DASHBOARD_ORDERS.map((order) => (
-              <li
-                key={order.id}
-                className="grid min-w-0 grid-cols-1 gap-3 px-3 py-3 min-[600px]:min-w-[560px] min-[600px]:grid-cols-[4.5rem_minmax(0,0.7fr)_4.5rem_minmax(6.75rem,auto)_minmax(8.5rem,auto)] min-[600px]:items-center min-[600px]:justify-items-center min-[600px]:gap-3 min-[600px]:px-4 min-[600px]:text-center"
-              >
-                <div className="flex w-full items-center justify-between gap-2 min-[600px]:justify-center">
-                  <span className="text-xs text-[#111111] min-[600px]:hidden">Order ID</span>
-                  <span className="text-xs text-[#111111]">{order.id}</span>
-                </div>
-                <div className="flex w-full items-center justify-between gap-2 min-[600px]:justify-self-start min-[600px]:justify-start">
-                  <span className="text-xs text-[#111111] min-[600px]:hidden">Items</span>
-                  <p className="whitespace-pre-line text-right text-xs text-[#111111] min-[600px]:text-left">
-                    {order.items}
-                  </p>
-                </div>
-                <div className="flex w-full items-center justify-between gap-2 min-[600px]:justify-center">
-                  <span className="text-xs text-[#111111] min-[600px]:hidden">Time</span>
-                  <span className="text-xs text-[#111111]">{order.time}</span>
-                </div>
-                <div className="flex w-full min-w-0 items-center justify-between gap-2 min-[600px]:justify-center">
-                  <span className="text-xs text-[#111111] min-[600px]:hidden">Status</span>
-                  <div className="shrink-0">
-                    <OrderStatusBadge status={order.status} />
-                  </div>
-                </div>
-                <div className="flex w-full min-w-0 items-center justify-between gap-2 min-[600px]:justify-center">
-                  <span className="text-xs text-[#111111] min-[600px]:hidden">Actions</span>
-                  <div className="min-w-0 flex-1 min-[600px]:w-full">
-                    <OrderActions order={order} />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <div className="space-y-3">
+          {waitingOrders.map((order) => (
+            <DashboardOrderCard key={order.id} order={order} />
+          ))}
         </div>
       </section>
 

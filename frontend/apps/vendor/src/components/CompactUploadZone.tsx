@@ -56,7 +56,7 @@ export default function CompactUploadZone({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className={`relative flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl bg-white px-5 py-12 transition hover:bg-white disabled:cursor-wait disabled:opacity-80 max-[500px]:gap-2 max-[500px]:px-3 max-[500px]:py-6 ${menuSetupUploadMinHeightClassName}`}
+          className={`relative flex h-full w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl bg-white px-4 py-8 transition hover:bg-white disabled:cursor-wait disabled:opacity-80 max-[500px]:gap-2 max-[500px]:px-3 max-[500px]:py-5 ${menuSetupUploadMinHeightClassName}`}
         >
           {hasImagePreview ? (
             <img
@@ -85,7 +85,7 @@ export default function CompactUploadZone({
                   className={`relative flex min-h-0 flex-1 flex-col items-center justify-center bg-gradient-to-b px-2 py-3 ${theme.body}`}
                 >
                   <span
-                    className={`pointer-events-none absolute inset-0 flex items-center justify-center text-5xl font-black uppercase leading-none ${theme.watermark}`}
+                    className={`pointer-events-none absolute inset-0 flex items-center justify-center text-4xl font-black uppercase leading-none ${theme.watermark}`}
                     aria-hidden
                   >
                     {fileTypeLabel || 'FILE'}
@@ -98,16 +98,16 @@ export default function CompactUploadZone({
             </span>
           ) : (
             <>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/25 text-primary max-[500px]:h-10 max-[500px]:w-10">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/25 text-primary max-[500px]:h-9 max-[500px]:w-9">
                 {variant === 'scan' ? (
                   <ScanLine
                     strokeWidth={1.75}
-                    className="h-8 w-8 max-[500px]:h-5 max-[500px]:w-5"
+                    className="h-6 w-6 max-[500px]:h-5 max-[500px]:w-5"
                   />
                 ) : (
                   <Plus
                     strokeWidth={1.0}
-                    className="h-[46px] w-[46px] max-[500px]:h-7 max-[500px]:w-7"
+                    className="h-7 w-7 max-[500px]:h-5 max-[500px]:w-5"
                   />
                 )}
               </span>

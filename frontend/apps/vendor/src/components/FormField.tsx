@@ -5,10 +5,10 @@ export const formFieldWrapperClassName =
   'block space-y-2 bg-transparent max-[500px]:space-y-1.5';
 
 export const formLabelClassName =
-  'text-lg font-regular text-black max-[500px]:text-sm';
+  'text-base font-medium text-vendor-text max-[500px]:text-sm';
 
 export const formInputClassName =
-  'w-full rounded-lg border border-gray-400 bg-white px-5 py-3 text-base text-black outline-none transition placeholder:text-gray-400 focus:border-primary [background-color:#fff] [color-scheme:light] max-[500px]:rounded-md max-[500px]:px-3 max-[500px]:py-2 max-[500px]:text-sm';
+  'w-full rounded-xl border border-vendor-border bg-vendor-input px-4 py-2.5 text-sm text-vendor-text outline-none transition placeholder:text-vendor-muted focus:border-primary max-[500px]:rounded-lg max-[500px]:px-3 max-[500px]:py-2 max-[500px]:text-sm';
 
 export const formHintClassName = 'bg-transparent text-sm text-gray-400 max-[500px]:text-xs';
 
@@ -78,13 +78,13 @@ export function FormCurrencyInput({
   return (
     <div
       className={[
-        'flex w-full items-center overflow-hidden rounded-lg border border-gray-400 bg-white transition focus-within:border-primary',
+        'flex w-full items-center overflow-hidden rounded-xl border border-vendor-border bg-vendor-input transition focus-within:border-primary',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <span className="flex shrink-0 items-center px-3 text-base text-gray-400 max-[500px]:px-2 max-[500px]:text-sm" aria-hidden>
+      <span className="flex shrink-0 items-center px-3 text-sm text-vendor-muted max-[500px]:px-2" aria-hidden>
         {currencySymbol}
       </span>
       <span className="h-6 w-[2px] shrink-0 bg-gray-400 max-[500px]:h-5" aria-hidden />
@@ -92,7 +92,7 @@ export function FormCurrencyInput({
         {...props}
         type="text"
         inputMode="decimal"
-        className="min-w-0 flex-1 border-0 bg-transparent px-3 py-3 text-base text-black outline-none placeholder:text-gray-400 [background-color:#fff] [color-scheme:light] max-[500px]:px-2 max-[500px]:py-2 max-[500px]:text-sm"
+        className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm text-vendor-text outline-none placeholder:text-vendor-muted max-[500px]:px-2 max-[500px]:py-2"
       />
     </div>
   );
@@ -113,7 +113,7 @@ export function FormSelect({ className, children, value, ...props }: FormSelectP
         className={[
           formInputClassName,
           'appearance-none',
-          isPlaceholder ? 'text-gray-400' : 'text-black',
+          isPlaceholder ? 'text-vendor-muted' : 'text-vendor-text',
           className,
         ]
           .filter(Boolean)
@@ -122,8 +122,8 @@ export function FormSelect({ className, children, value, ...props }: FormSelectP
         {children}
       </select>
       <ChevronDown
-        size={20}
-        className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-gray-400"
+        size={16}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-vendor-muted"
       />
     </div>
   );

@@ -14,7 +14,11 @@ export type DashboardOrderAction =
 
 export type DashboardOrder = {
   id: string;
+  customer?: string;
   items: string;
+  itemLines?: Array<{ name: string; amount: string }>;
+  total?: string;
+  note?: string;
   time: string;
   status: OrderStatus;
   action: DashboardOrderAction;
@@ -50,16 +54,26 @@ export const DASHBOARD_STATS = {
 
 export const DASHBOARD_ORDERS: DashboardOrder[] = [
   {
-    id: '#984656',
-    items: 'Rice and sauce\n(+1)',
-    time: 'Just now',
+    id: '#FB-2481',
+    customer: 'Eren Y.',
+    items: '2x Jollof rice, 1x moi-moi',
+    itemLines: [
+      { name: '2x Jollof rice', amount: '₦3,200' },
+      { name: '1x moi-moi', amount: '₦3,000' },
+    ],
+    total: '₦6,200',
+    note: 'Don’t add fish in the moi moi',
+    time: '2 mins ago',
     status: 'preparing',
     action: { kind: 'accept_cancel' },
   },
   {
-    id: '#369125',
-    items: 'Blueberry\npancake',
-    time: '1 mins ago',
+    id: '#FB-2482',
+    customer: 'Lelouch V.',
+    items: 'Chicken pizza',
+    itemLines: [{ name: 'Chicken pizza', amount: '₦4,500' }],
+    total: '₦4,500',
+    time: '20 mins ago',
     status: 'pending',
     action: { kind: 'ready' },
   },

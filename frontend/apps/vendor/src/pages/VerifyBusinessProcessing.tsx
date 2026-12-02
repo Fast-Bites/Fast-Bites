@@ -51,7 +51,10 @@ export default function VerifyBusinessProcessing() {
           setCachedBusinessType(formData.businessType);
           navigate('/verify-business/documentation', {
             replace: true,
-            state: { businessType: formData.businessType },
+            state: {
+              businessType: formData.businessType,
+              registration: formData,
+            },
           });
         }, waitMs);
       };
@@ -70,7 +73,9 @@ export default function VerifyBusinessProcessing() {
     <RegistrationTransitionLoader
       destination="Documentation"
       error={error}
-      onErrorAction={() => navigate('/verify-business')}
+      onErrorAction={() =>
+        navigate('/verify-business', { state: { registration: formData } })
+      }
       errorActionLabel="Back to form"
     />
   );

@@ -1,11 +1,5 @@
-export const MENU_SETUP_PAGE_SUBTITLE = 'Register to get your business onboard';
-
 export const MENU_SECTION_TITLE = 'Menu';
 export const MENU_SECTION_DESCRIPTION = 'What customers can order from your store';
-
-export const UPLOAD_OPTIONS_TITLE = 'Upload options';
-export const UPLOAD_OPTIONS_DESCRIPTION =
-  "Choose how you'd like to add your menu. You can always edit it later.";
 
 export const MENU_SETUP_OPTIONS = [
   { id: 'scan', label: 'Scan menu' },

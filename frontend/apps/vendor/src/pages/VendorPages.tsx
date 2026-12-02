@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { vendorApi } from '@/lib/api';
 import {
   getCachedBusinessType,
@@ -55,9 +56,13 @@ function useVendorBusinessType() {
 
 export default function Dashboard() {
   const businessType = useVendorBusinessType();
+  const { businessName, displayName } = useOutletContext<{
+    businessName: string;
+    displayName: string;
+  }>();
 
   if (!businessType || businessType === 'Restaurant') {
-    return <RestaurantDashboard />;
+    return <RestaurantDashboard businessName={businessName || displayName} />;
   }
 
   return (

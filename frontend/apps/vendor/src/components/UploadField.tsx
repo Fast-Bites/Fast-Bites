@@ -8,8 +8,8 @@ import {
 
 const UPLOAD_BORDER_DASH = '10 10';
 
-/** Matches empty state: py-12 + icon + gap + label text */
-export const uploadFieldMinHeightClassName = 'min-h-[11.5rem]';
+/** Matches compact empty state icon and label spacing. */
+export const uploadFieldMinHeightClassName = 'min-h-[9rem]';
 
 interface UploadFieldProps {
   label: string;
@@ -72,7 +72,7 @@ export default function UploadField({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className={`relative flex w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl bg-white px-5 py-12 transition hover:bg-white disabled:cursor-wait disabled:opacity-80 ${uploadFieldMinHeightClassName}`}
+          className={`relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl bg-vendor-input px-4 py-8 transition hover:opacity-90 disabled:cursor-wait disabled:opacity-80 ${uploadFieldMinHeightClassName}`}
         >
           {previewUrl ? (
             isImagePreview ? (
@@ -88,8 +88,8 @@ export default function UploadField({
             )
           ) : (
             <>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/25 text-primary">
-                <Plus size={46} strokeWidth={1.0} />
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/25 text-primary">
+                <Plus size={28} strokeWidth={1.5} />
               </span>
               <span className="text-sm text-gray-400">
                 {uploading ? 'Uploading…' : 'Click to upload'}
