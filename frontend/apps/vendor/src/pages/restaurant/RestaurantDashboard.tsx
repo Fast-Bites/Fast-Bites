@@ -9,12 +9,34 @@ import {
   type DashboardOrder,
 } from '@/lib/restaurantPortalMock';
 
-const statsAsset = (file: string) =>
-  `${import.meta.env.BASE_URL}assets/stats/${file}`;
+function StatIcon({
+  name,
+  alt,
+  color,
+}: {
+  name: string;
+  alt: string;
+  color: string;
+}) {
+  const iconUrl = `${import.meta.env.BASE_URL}assets/Vendor%20icons/PNG/${name}`;
 
-function StatIcon({ src, alt }: { src: string; alt: string }) {
   return (
-    <img src={src} alt={alt} className="size-6 object-contain" />
+    <span
+      role="img"
+      aria-label={alt}
+      className="size-7 bg-current"
+      style={{
+        color,
+        maskImage: `url("${iconUrl}")`,
+        maskPosition: 'center',
+        maskRepeat: 'no-repeat',
+        maskSize: 'contain',
+        WebkitMaskImage: `url("${iconUrl}")`,
+        WebkitMaskPosition: 'center',
+        WebkitMaskRepeat: 'no-repeat',
+        WebkitMaskSize: 'contain',
+      }}
+    />
   );
 }
 
@@ -188,11 +210,12 @@ export default function RestaurantDashboard({
         <StatCard
           icon={
             <StatIcon
-              src={statsAsset('today-orders.png')}
+              name="package.png"
               alt="Today’s orders"
+              color="#00c800"
             />
           }
-          iconBg="bg-[#77ff77]/25"
+          iconBg="bg-[#00c800]/20 shadow-[0_0_20px_rgba(0,200,0,0.3)] ring-1 ring-[#00c800]/20"
           title="Today’s orders"
           value={String(DASHBOARD_STATS.todayOrders)}
           valueClassName="text-[#00af00]"
@@ -200,26 +223,26 @@ export default function RestaurantDashboard({
         />
         <StatCard
           icon={
-            <StatIcon src={statsAsset('revenue.png')} alt="Today’s Revenue" />
+            <StatIcon
+              name="wallet.png"
+              alt="Today’s Revenue"
+              color="#00c800"
+            />
           }
-          iconBg="bg-[#77ff77]/25"
+          iconBg="bg-[#00c800]/20 shadow-[0_0_20px_rgba(0,200,0,0.3)] ring-1 ring-[#00c800]/20"
           title="Today’s Revenue"
           value={DASHBOARD_STATS.revenue}
           badge={<DeltaBadge value={DASHBOARD_STATS.revenueDelta} />}
-          footer={
-            <span className="inline-flex rounded-full border border-[#c0c0c0] px-2 py-0.5 text-xs text-[#c0c0c0]">
-              {DASHBOARD_STATS.revenueItems}
-            </span>
-          }
         />
         <StatCard
           icon={
             <StatIcon
-              src={statsAsset('pending-orders.png')}
+              name="clipboard-clock.png"
               alt="Pending orders"
+              color="#ff6930"
             />
           }
-          iconBg="bg-[#ffa17d]/25"
+          iconBg="bg-[#ff6930]/20 shadow-[0_0_20px_rgba(255,105,48,0.3)] ring-1 ring-[#ff6930]/20"
           title="Pending orders"
           value={String(DASHBOARD_STATS.pendingOrders)}
           valueClassName="text-[#ff6930]"
@@ -227,11 +250,12 @@ export default function RestaurantDashboard({
         <StatCard
           icon={
             <StatIcon
-              src={statsAsset('completed-orders.png')}
+              name="package-check.png"
               alt="Completed orders"
+              color="#00c800"
             />
           }
-          iconBg="bg-[#77ff77]/25"
+          iconBg="bg-[#00c800]/20 shadow-[0_0_20px_rgba(0,200,0,0.3)] ring-1 ring-[#00c800]/20"
           title="Completed orders"
           value={String(DASHBOARD_STATS.completedOrders)}
           valueClassName="text-[#00af00]"

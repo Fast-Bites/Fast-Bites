@@ -6,6 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { Clock, Plus, Trash2 } from 'lucide-react';
+import { formControlHeightClassName } from '@/components/FormField';
 
 export type Meridiem = 'am' | 'pm';
 
@@ -338,10 +339,10 @@ function TimeWithMeridiem({
 
   return (
     <div ref={rootRef} className="relative w-full min-w-0">
-      <div className="flex w-full items-center gap-2 overflow-hidden rounded-xl border border-vendor-border bg-vendor-input px-2.5 transition focus-within:border-primary max-[500px]:rounded-lg max-[500px]:px-2">
+      <div className={`flex w-full items-center gap-2 overflow-hidden rounded-xl border border-vendor-border bg-vendor-input px-[0.625rem] transition focus-within:border-primary ${formControlHeightClassName}`}>
         <Clock className="size-4 shrink-0 text-vendor-muted" aria-hidden />
         <div
-          className="flex min-w-0 flex-1 items-center justify-center gap-0.5 py-2"
+          className="flex h-full min-w-0 flex-1 items-center justify-center gap-0.5"
           onClick={() => hourRef.current?.focus()}
         >
           <input

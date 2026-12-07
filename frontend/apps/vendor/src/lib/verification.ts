@@ -1,5 +1,6 @@
 import type { BusinessRegistrationSummary, VendorProfile } from './api';
 import { vendorApi } from './api';
+import { hasCatalogSetupBypass } from './menuSetup';
 
 export type VendorVerificationStage =
   | 'registration'
@@ -17,69 +18,27 @@ export function isBusinessVerified(profile: VendorProfile | null | undefined): b
   return profile?.business_verified === true || profile?.verification_stage === 'verified';
 }
 
-function pathAfterDocumentation(registration?: BusinessRegistrationSummary | null): VendorPortalPath {
-  if (registration?.catalog_setup_completed) {
-    return '/dashboard';
-  }
-  return '/verify-business/catalog';
-}
-
-function documentationStepComplete(registration?: BusinessRegistrationSummary | null): boolean {
-  return Boolean(
-    registration?.documents_submitted || registration?.documentation_skipped,
-  );
-}
-
 export function vendorVerificationPath(
-  profile: VendorProfile | null | undefined,
+  _profile: VendorProfile | null | undefined,
   registration?: BusinessRegistrationSummary | null,
 ): VendorPortalPath {
-  if (isBusinessVerified(profile)) {
-    return pathAfterDocumentation(registration);
-  }
-
-  const stage = profile?.verification_stage ?? registration?.verification_stage;
-
-  if (stage === 'pending_review') {
-    return pathAfterDocumentation(registration);
-  }
-
-  if (stage === 'documentation') {
-    if (documentationStepComplete(registration)) {
-      return pathAfterDocumentation(registration);
-    }
-    return '/verify-business/documentation';
-  }
-
-  if (!stage && documentationStepComplete(registration)) {
-    return pathAfterDocumentation(registration);
-  }
-
-  if (!stage && registration?.business_type) {
-    return '/verify-business/documentation';
-  }
-
-  return '/verify-business';
+  if (!registration?.business_type) return '/verify-business';
+  if (!registration.business_details_submitted) return '/verify-business';
+  if (!registration.documents_submitted) return '/verify-business/documentation';
+  if (!registration.catalog_setup_completed) return '/verify-business/catalog';
+  return '/dashboard';
 }
 
 export async function resolveVendorPortalPath(
   profile: VendorProfile | null | undefined,
 ): Promise<VendorPortalPath> {
-  const stage = profile?.verification_stage;
-
-  // Always load registration details once business info exists so we know
-  // whether docs were submitted/skipped and catalog setup is done.
-  if (stage && stage !== 'registration') {
-    const registration = await vendorApi.getBusinessRegistration();
-    return vendorVerificationPath(profile, registration.data ?? null);
-  }
-
   const registration = await vendorApi.getBusinessRegistration();
   if (registration.data) {
+    if (hasCatalogSetupBypass(registration.data.business_id)) return '/dashboard';
     return vendorVerificationPath(profile, registration.data);
   }
 
-  return vendorVerificationPath(profile);
+  return '/verify-business';
 }
 
 /** @deprecated Use vendorVerificationPath(profile) */

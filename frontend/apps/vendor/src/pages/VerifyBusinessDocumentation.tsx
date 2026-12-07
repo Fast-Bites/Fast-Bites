@@ -15,11 +15,12 @@ import {
 } from '@/lib/businessDocumentation';
 import type { BusinessRegistrationFormData } from '@/lib/businessRegistration';
 import { vendorApi, vendorAuth } from '@/lib/api';
-import { markDocumentationSkipped } from '@/lib/menuSetup';
 import { resolveVendorPortalPath } from '@/lib/verification';
 
 interface DocumentationLocationState {
   businessType?: string;
+  allowDetailsLater?: boolean;
+  forceDocumentation?: boolean;
   registration?: BusinessRegistrationFormData;
   returningFromMenu?: boolean;
   readOnly?: boolean;
@@ -34,10 +35,8 @@ export default function VerifyBusinessDocumentation() {
     locationState?.businessType ? normalizeBusinessType(locationState.businessType) : null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Skip logo loader when we already have business type from a transition screen.
-  const [loading, setLoading] = useState(
-    !locationState?.businessType && !locationState?.returningFromMenu,
-  );
+  const [savedDocuments, setSavedDocuments] = useState<Record<string, string> | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,32 +57,32 @@ export default function VerifyBusinessDocumentation() {
         const type = locationState.businessType ?? getCachedBusinessType();
         if (type) {
           setBusinessType(setCachedBusinessType(type));
+          const result = await vendorApi.getBusinessRegistration();
+          if (cancelled) return;
+          if (result.data) {
+            setSavedDocuments(result.data.verification_documents ?? null);
+          }
           setLoading(false);
           return;
         }
       }
 
-      const path = await resolveVendorPortalPath(profile);
-      if (path === '/verify-business') {
-        navigate('/verify-business', { replace: true });
-        return;
-      }
+      if (!locationState?.allowDetailsLater && !locationState?.forceDocumentation) {
+        const path = await resolveVendorPortalPath(profile);
+        if (path === '/verify-business') {
+          navigate('/verify-business', { replace: true });
+          return;
+        }
 
-      if (path === '/dashboard') {
-        navigate('/dashboard', { replace: true });
-        return;
-      }
+        if (path === '/dashboard') {
+          navigate('/dashboard', { replace: true });
+          return;
+        }
 
-      if (path === '/verify-business/catalog') {
-        navigate('/verify-business/catalog', { replace: true });
-        return;
-      }
-
-      // Arriving from the “Going back to Documentation” transition — UI is ready.
-      if (locationState?.businessType) {
-        setBusinessType(setCachedBusinessType(locationState.businessType));
-        setLoading(false);
-        return;
+        if (path === '/verify-business/catalog') {
+          navigate('/verify-business/catalog', { replace: true });
+          return;
+        }
       }
 
       const result = await vendorApi.getBusinessRegistration();
@@ -98,9 +97,12 @@ export default function VerifyBusinessDocumentation() {
       }
 
       setBusinessType(setCachedBusinessType(result.data.business_type));
+      setSavedDocuments(result.data.verification_documents ?? null);
 
       // Docs submitted or skipped, catalog still outstanding → continue setup.
       if (
+        !locationState?.allowDetailsLater &&
+        !locationState?.forceDocumentation &&
         (result.data.documents_submitted || result.data.documentation_skipped) &&
         !result.data.catalog_setup_completed
       ) {
@@ -118,26 +120,13 @@ export default function VerifyBusinessDocumentation() {
     };
   }, [
     locationState?.businessType,
+    locationState?.allowDetailsLater,
+    locationState?.forceDocumentation,
     locationState?.returningFromMenu,
     navigate,
   ]);
 
-  const goToMenuSetup = async (skipped = false) => {
-    if (skipped) {
-      markDocumentationSkipped();
-      setLoadError(null);
-      setLoading(true);
-      const result = await vendorApi.skipDocumentation();
-      if (result.error) {
-        setLoading(false);
-        setLoadError(
-          typeof result.error === 'string'
-            ? result.error
-            : 'Could not save documentation skip. Try again.',
-        );
-        return;
-      }
-    }
+  const goToMenuSetup = () => {
     navigate('/verify-business/catalog-processing', { replace: true });
   };
 
@@ -174,8 +163,9 @@ export default function VerifyBusinessDocumentation() {
 
       <BusinessDocumentationForm
         businessType={businessType}
-        onSubmitSuccess={() => void goToMenuSetup(false)}
-        onSkip={() => void goToMenuSetup(true)}
+        onSubmitSuccess={goToMenuSetup}
+        onSkip={() => navigate('/verify-business/catalog', { replace: true })}
+        initialDocuments={savedDocuments}
         readOnly={Boolean(locationState?.returningFromMenu && locationState.readOnly)}
       />
     </RegistrationPageShell>

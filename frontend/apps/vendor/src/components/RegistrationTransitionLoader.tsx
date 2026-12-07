@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import Button from '@/components/Button';
-import VendorThemeToggle from '@/components/VendorThemeToggle';
 import { useVendorTheme } from '@/lib/vendorTheme';
 
 /** Soft yellow → blue → peach gradient used on registration transition screens. */
@@ -30,15 +29,7 @@ export default function RegistrationTransitionLoader({
   errorActionLabel = 'Go back',
   children,
 }: RegistrationTransitionLoaderProps) {
-  const [theme, setTheme] = useVendorTheme();
-  const toggle = (
-    <div className="absolute right-4 top-4 z-20">
-      <VendorThemeToggle
-        theme={theme}
-        onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      />
-    </div>
-  );
+  const [theme] = useVendorTheme();
 
   if (error) {
     return (
@@ -46,7 +37,6 @@ export default function RegistrationTransitionLoader({
         className={`vendor-app vendor-registration relative flex min-h-screen flex-col items-center justify-center px-8 text-center ${registrationTransitionBackgroundClassName}`}
         data-theme={theme}
       >
-        {toggle}
         <p className="mb-6 text-base text-gray-900">{error}</p>
         {onErrorAction ? (
           <Button type="button" variant="primary" onClick={onErrorAction}>
@@ -66,7 +56,6 @@ export default function RegistrationTransitionLoader({
       aria-live="polite"
       aria-busy="true"
     >
-      {toggle}
       <div className="space-y-2 text-gray-900">
         <p className="animate-fade-in text-lg font-normal">{eyebrow}</p>
         <p className="animate-fade-in-delayed text-4xl font-semibold">{destination}</p>

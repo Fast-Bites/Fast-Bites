@@ -10,6 +10,7 @@ interface ButtonProps {
   className?: string;
   icon?: string;
   iconSize?: string;
+  iconClassName?: string;
   size?: 'base' | 'lg';
 }
 
@@ -23,6 +24,7 @@ const Button: React.FC<ButtonProps> = ({
   className = '',
   icon,
   iconSize = 'w-6 h-6',
+  iconClassName = '',
   size = 'lg',
 }) => {
   const baseStyles = 'w-full mx-auto rounded-full transition-opacity';
@@ -62,7 +64,7 @@ const Button: React.FC<ButtonProps> = ({
       disabled={disabled}
       className={`${baseStyles} ${sizeStyles[size]} ${disabledStyles} ${icon ? 'flex items-center justify-center gap-3' : ''} ${className}`}
     >
-      {icon && <img src={icon} alt="" className={iconSize} />}
+      {icon && <img src={icon} alt="" className={`${iconSize} ${iconClassName}`} />}
       {children}
     </button>
   );

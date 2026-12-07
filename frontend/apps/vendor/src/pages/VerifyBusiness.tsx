@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, Clock, ChevronDown } from 'lucide-react';
 import {
   FormField,
-  formInputClassName,
+  formFieldGroupClassName,
+  formTextareaClassName,
   FormTextInput,
 } from '@/components/FormField';
 import {
@@ -11,6 +12,7 @@ import {
   RegistrationStepFooter,
 } from '@/components/RegistrationHeader';
 import RegistrationPageShell from '@/components/RegistrationPageShell';
+import FullScreenLogoLoader from '@/components/FullScreenLogoLoader';
 import UploadField from '@/components/UploadField';
 import type { BusinessRegistrationFormData } from '@/lib/businessRegistration';
 import {
@@ -32,6 +34,7 @@ import BusinessLocationFields from '@/components/BusinessLocationFields';
 import { parseCoordinateInput } from '@/lib/locationGeocoding';
 import { MAX_IMAGE_UPLOAD_BYTES } from '@/lib/uploadLimits';
 import { UPLOADS_IN_PROGRESS_MESSAGE } from '@fast-bites/shared';
+import { markStep4AccessBypass } from '@/lib/menuSetup';
 
 const BUSINESS_TYPE_OPTIONS: Array<{
   type: BusinessTypeKey;
@@ -158,7 +161,10 @@ export default function VerifyBusiness() {
   const location = useLocation();
   const registrationState = location.state as RegistrationLocationState | null;
   const savedRegistration = registrationState?.registration;
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(savedRegistration ? 2 : 1);
+  const [registrationLoading, setRegistrationLoading] = useState(!savedRegistration);
+  const [savingBusinessType, setSavingBusinessType] = useState(false);
+  const [businessId, setBusinessId] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState(savedRegistration?.businessName ?? '');
   const [description, setDescription] = useState(savedRegistration?.description ?? '');
@@ -227,6 +233,78 @@ export default function VerifyBusiness() {
     };
   }, []);
 
+  useEffect(() => {
+    if (savedRegistration) return;
+
+    let cancelled = false;
+    const loadRegistration = async () => {
+      const result = await vendorApi.getBusinessRegistration();
+      if (cancelled) return;
+
+      const saved = result.data;
+      if (saved) {
+        setBusinessId(saved.business_id);
+        const savedBusinessType =
+          BUSINESS_TYPES.find((type) => type === saved.business_type) ?? null;
+        setBusinessType(savedBusinessType);
+        setStep(savedBusinessType ? 2 : 1);
+        setBusinessName(saved.business_name ?? '');
+        setDescription(saved.description ?? '');
+        setBusinessOwner(saved.business_owner ?? '');
+        setPhone(saved.phone ?? '');
+        setContactPerson(saved.contact_person ?? '');
+        setEmail(saved.email ?? '');
+        setAddress(saved.address ?? '');
+        setLandmark(saved.landmark ?? '');
+        setLatitude(saved.latitude == null ? '' : String(saved.latitude));
+        setLongitude(saved.longitude == null ? '' : String(saved.longitude));
+        setBankName(saved.bank_name ?? '');
+        setAccountNumber(saved.account_number ?? '');
+        setAccountName(saved.account_holder_name ?? '');
+        setLogoUrl(saved.logo_url ?? null);
+        setCoverImageUrl(saved.cover_image_url ?? null);
+        setLogoPreview(saved.logo_url ?? null);
+        setCoverPreview(saved.cover_image_url ?? null);
+        setMoreDetailsOpen(Boolean(saved.business_details_submitted));
+        setActiveHours(
+          initialActiveHours({
+            businessName: saved.business_name ?? '',
+            businessOwner: saved.business_owner ?? '',
+            businessType: saved.business_type,
+            phone: saved.phone ?? '',
+            contactPerson: saved.contact_person ?? '',
+            email: saved.email ?? '',
+            address: saved.address ?? '',
+            landmark: saved.landmark ?? '',
+            latitude: saved.latitude,
+            longitude: saved.longitude,
+            openingTime: saved.opening_time,
+            closingTime: saved.closing_time,
+            workingDays: saved.working_days,
+            hourRanges: saved.hour_ranges?.map((range) => ({
+              startDay: range.start_day,
+              endDay: range.end_day,
+              openingTime: range.opening_time,
+              closingTime: range.closing_time,
+            })),
+            bankName: saved.bank_name ?? '',
+            accountNumber: saved.account_number ?? '',
+            accountName: saved.account_holder_name ?? '',
+          }),
+        );
+      } else if (result.error && result.error !== 'Business registration not found') {
+        setStepError(result.error);
+      }
+
+      setRegistrationLoading(false);
+    };
+
+    void loadRegistration();
+    return () => {
+      cancelled = true;
+    };
+  }, [savedRegistration]);
+
   const uploadImage = async (file: File, kind: 'logo' | 'cover') => {
     const setUploading = kind === 'logo' ? setLogoUploading : setCoverUploading;
     const setError = kind === 'logo' ? setLogoUploadError : setCoverUploadError;
@@ -256,13 +334,21 @@ export default function VerifyBusiness() {
     setPreview(result.data.url);
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (step === 1) {
       if (!businessType) {
         setStepError('Choose the type of business you sell.');
         return;
       }
       setStepError(null);
+      setSavingBusinessType(true);
+      const result = await vendorApi.saveBusinessType(businessType);
+      setSavingBusinessType(false);
+      if (result.error || !result.data) {
+        setStepError(result.error ?? 'Could not save your business type. Try again.');
+        return;
+      }
+      setBusinessId(result.data.business_id);
       setStep(2);
       return;
     }
@@ -332,7 +418,25 @@ export default function VerifyBusiness() {
       accountName,
     };
 
-    navigate('/verify-business/processing', { state: payload });
+    navigate('/verify-business/processing', {
+      state: {
+        registration: payload,
+      },
+    });
+  };
+
+  const handleSkipDetails = () => {
+    if (!businessType) {
+      setStepError('Choose the type of business you sell first.');
+      return;
+    }
+    if (businessId) markStep4AccessBypass(businessId);
+    navigate('/verify-business/documentation', {
+      state: {
+        businessType,
+        allowDetailsLater: true,
+      },
+    });
   };
 
   const goBack = () => {
@@ -343,6 +447,10 @@ export default function VerifyBusiness() {
     }
     navigate(-1);
   };
+
+  if (registrationLoading) {
+    return <FullScreenLogoLoader />;
+  }
 
   return (
     <RegistrationPageShell fillViewport>
@@ -446,7 +554,7 @@ export default function VerifyBusiness() {
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className={formFieldGroupClassName}>
               <FormField label="Business name" required>
                 <FormTextInput
                   type="text"
@@ -454,7 +562,7 @@ export default function VerifyBusiness() {
                   onChange={(event) => setBusinessName(event.target.value)}
                   placeholder="Enter here"
                   required
-                  className="rounded-xl border-vendor-border bg-vendor-input text-vendor-text placeholder:text-vendor-muted max-[500px]:rounded-lg"
+                  className="border-vendor-border bg-vendor-input text-vendor-text placeholder:text-vendor-muted"
                 />
               </FormField>
 
@@ -468,7 +576,7 @@ export default function VerifyBusiness() {
                   }}
                   placeholder="Not more than 300 words"
                   rows={1}
-                  className={`${formInputClassName} resize-none`}
+                  className={formTextareaClassName}
                 />
               </FormField>
 
@@ -479,10 +587,9 @@ export default function VerifyBusiness() {
                   onChange={(event) => setPhone(event.target.value)}
                   placeholder="0000 000 0000"
                   required
-                  className="rounded-xl border-vendor-border bg-vendor-input text-vendor-text placeholder:text-vendor-muted max-[500px]:rounded-lg"
+                  className="border-vendor-border bg-vendor-input text-vendor-text placeholder:text-vendor-muted"
                 />
               </FormField>
-              
               <FormField label="Email" required>
                       <FormTextInput
                         type="email"
@@ -540,7 +647,7 @@ export default function VerifyBusiness() {
                 </button>
 
                 {moreDetailsOpen ? (
-                  <div className="space-y-4 border-t border-vendor-border px-3 py-3">
+                  <div className={`border-t border-vendor-border px-3 py-3 ${formFieldGroupClassName}`}>
                     <div className="space-y-3 border-t border-vendor-border pt-3">
                       <p className="text-xs font-semibold text-vendor-text">Payout account</p>
                       <FormField label="Bank name" required>
@@ -614,7 +721,19 @@ export default function VerifyBusiness() {
           <RegistrationStepFooter
             sticky
             onNext={handleContinue}
-            label="Continue"
+            label={savingBusinessType ? 'Saving…' : 'Continue'}
+            disabled={savingBusinessType}
+            afterButton={
+              step === 2 ? (
+                <button
+                  type="button"
+                  onClick={handleSkipDetails}
+                  className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text"
+                >
+                  I will fill this later
+                </button>
+              ) : null
+            }
           />
         </div>
       </section>

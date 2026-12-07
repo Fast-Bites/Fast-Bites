@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import CompactUploadZone from '@/components/CompactUploadZone';
 import MenuItemRow from '@/components/MenuItemRow';
@@ -17,6 +17,7 @@ import {
   type BusinessTypeKey,
 } from '@/lib/businessDocumentation';
 import { catalogCopyFor } from '@/lib/catalogCopy';
+import { resolveVendorPortalPath } from '@/lib/verification';
 import {
   MENU_SCAN_ACCEPT,
   MENU_SCAN_ACCEPT_HINT,
@@ -24,7 +25,10 @@ import {
   MENU_UPLOAD_ACCEPT_HINT,
   createEmptyMenuItem,
   durationToMinutes,
+  clearStep4AccessBypass,
+  hasStep4AccessBypass,
   isMenuImageFile,
+  markCatalogSetupBypass,
   markMenuSetupDone,
   menuFileTypeLabel,
   minutesToDuration,
@@ -37,6 +41,7 @@ const SCROLL_TOP_SHOW_AFTER_PX = 120;
 
 export default function MenuSetup() {
   const navigate = useNavigate();
+  const location = useLocation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [showDocumentationLink, setShowDocumentationLink] = useState(false);
@@ -44,6 +49,7 @@ export default function MenuSetup() {
     getCachedBusinessType(),
   );
   const [catalogReady, setCatalogReady] = useState(() => Boolean(getCachedBusinessType()));
+  const [routeChecked, setRouteChecked] = useState(false);
   const [option, setOption] = useState<MenuSetupOptionId | null>('scan');
   const [items, setItems] = useState<MenuItemDraft[]>([
     createEmptyMenuItem(),
@@ -55,9 +61,36 @@ export default function MenuSetup() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [statusInfo, setStatusInfo] = useState<string | null>(null);
   const menuPickerRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const checkRoute = async () => {
+      const { data: profile } = await vendorApi.getProfile();
+      if (cancelled) return;
+
+      const path = await resolveVendorPortalPath(profile ?? null);
+      if (cancelled) return;
+
+      if (
+        path !== '/verify-business/catalog' &&
+        !hasStep4AccessBypass(profile?.business_id)
+      ) {
+        navigate(path, { replace: true });
+        return;
+      }
+
+      setRouteChecked(true);
+    };
+
+    void checkRoute();
+    return () => {
+      cancelled = true;
+    };
+  }, [location.key, navigate]);
 
   const copy = useMemo(
     () => (businessType ? catalogCopyFor(businessType) : null),
@@ -182,8 +215,32 @@ export default function MenuSetup() {
   };
 
   const finishMenuSetup = async () => {
+    const result = await vendorApi.completeCatalogSetup();
+    if (result.error || !result.data) {
+      setSaveError(result.error ?? 'Could not save your catalog progress. Try again.');
+      return;
+    }
     markMenuSetupDone();
-    await vendorApi.completeCatalogSetup();
+    markCatalogSetupBypass(result.data.business_id);
+    clearStep4AccessBypass();
+    navigate('/dashboard', { replace: true });
+  };
+
+  const skipMenuSetup = async () => {
+    if (skipping || saving || extracting) return;
+
+    setSkipping(true);
+    setSaveError(null);
+    const result = await vendorApi.completeCatalogSetup(true);
+    setSkipping(false);
+
+    if (result.error || !result.data) {
+      setSaveError(result.error ?? 'Could not save your progress. Try again.');
+      return;
+    }
+
+    markCatalogSetupBypass(result.data.business_id);
+    clearStep4AccessBypass();
     navigate('/dashboard', { replace: true });
   };
 
@@ -333,7 +390,7 @@ export default function MenuSetup() {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (!catalogReady || !copy) {
+  if (!routeChecked || !catalogReady || !copy) {
     return (
       <RegistrationPageShell fillViewport>
         <RegistrationPageHeader
@@ -494,20 +551,23 @@ export default function MenuSetup() {
             onNext={handleMenuAction}
             label={nextLabel}
             disabled={menuActionDisabled}
+            afterButton={
+              <button
+                type="button"
+                onClick={() => void skipMenuSetup()}
+                disabled={skipping || saving || extracting}
+                className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text disabled:opacity-50"
+              >
+                {skipping ? 'Saving…' : 'Skip, I will add dishes later'}
+              </button>
+            }
             icon={
               showUploadZone && !menuFile && option === 'scan'
                 ? `${import.meta.env.BASE_URL}assets/Vendor icons/PNG/scan-line.png`
                 : undefined
             }
-            afterButton={
-              <button
-                type="button"
-                onClick={() => void finishMenuSetup()}
-                className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text"
-              >
-                Skip, I will add dishes later
-              </button>
-            }
+            iconSize="size-5"
+            iconClassName="brightness-0 invert"
           />
         </div>
       </section>

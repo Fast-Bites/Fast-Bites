@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { vendorAuth, type VendorProfile } from '@/lib/api';
+import { vendorAuth } from '@/lib/api';
 import { redirectToCustomerVendorSignIn } from '@/lib/customerAuthRedirect';
 import { getActiveRole, isVendorRole, setActiveRole, VENDOR_ROLE } from '@/lib/roles';
-import { isBusinessVerified, resolveVendorPortalPath, vendorVerificationPath, type VendorPortalPath } from '@/lib/verification';
+import { resolveVendorPortalPath, type VendorPortalPath } from '@/lib/verification';
 import FullScreenLogoLoader from '@/components/FullScreenLogoLoader';
 
 interface VendorProtectedRouteProps {
@@ -99,18 +99,11 @@ export function VendorVerifiedRoute({ children }: VendorVerifiedRouteProps) {
 
       setActiveRole(VENDOR_ROLE);
 
-      if (!isBusinessVerified(data as VendorProfile)) {
-        const path = await resolveVendorPortalPath(data);
-        if (path === '/verify-business' || path === '/verify-business/documentation') {
-          setRedirectPath(path);
-          setStatus('unverified');
-          return;
-        }
-        if (path === '/verify-business/catalog') {
-          setRedirectPath(path);
-          setStatus('unverified');
-          return;
-        }
+      const path = await resolveVendorPortalPath(data);
+      if (path !== '/dashboard') {
+        setRedirectPath(path);
+        setStatus('unverified');
+        return;
       }
 
       setStatus('allowed');

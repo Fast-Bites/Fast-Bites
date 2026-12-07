@@ -217,6 +217,8 @@ interface RegistrationStepFooterProps {
   children?: ReactNode;
   afterButton?: ReactNode;
   icon?: string;
+  iconSize?: string;
+  iconClassName?: string;
 }
 
 export function RegistrationStepFooter({
@@ -228,6 +230,8 @@ export function RegistrationStepFooter({
   children,
   afterButton,
   icon,
+  iconSize = 'size-4',
+  iconClassName,
 }: RegistrationStepFooterProps) {
   return (
     <div
@@ -245,7 +249,8 @@ export function RegistrationStepFooter({
         onClick={onNext}
         disabled={disabled}
         icon={icon}
-        iconSize="size-4"
+        iconClassName={iconClassName}
+        iconSize={iconSize}
         className="registration-next-button"
       >
         {label}

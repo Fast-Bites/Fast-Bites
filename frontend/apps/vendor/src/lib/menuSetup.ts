@@ -212,6 +212,8 @@ export function menuFileTypeTheme(label: string | null | undefined): MenuFileTyp
 
 export const MENU_SETUP_DONE_KEY = 'vendor_menu_setup_done';
 export const DOCUMENTATION_SKIPPED_KEY = 'vendor_documentation_skipped';
+export const CATALOG_SETUP_BYPASS_KEY = 'vendor_catalog_setup_bypass';
+export const STEP4_ACCESS_BYPASS_KEY = 'vendor_step4_access_bypass';
 
 export function isMenuSetupDone(): boolean {
   return sessionStorage.getItem(MENU_SETUP_DONE_KEY) === '1';
@@ -235,4 +237,33 @@ export function markDocumentationSkipped(): void {
 
 export function clearDocumentationSkipped(): void {
   sessionStorage.removeItem(DOCUMENTATION_SKIPPED_KEY);
+}
+
+export function hasCatalogSetupBypass(businessId: string | null | undefined): boolean {
+  return Boolean(businessId && sessionStorage.getItem(CATALOG_SETUP_BYPASS_KEY) === businessId);
+}
+
+export function markCatalogSetupBypass(businessId: string): void {
+  sessionStorage.setItem(CATALOG_SETUP_BYPASS_KEY, businessId);
+}
+
+export function clearCatalogSetupBypass(): void {
+  sessionStorage.removeItem(CATALOG_SETUP_BYPASS_KEY);
+}
+
+export function hasStep4AccessBypass(businessId: string | null | undefined): boolean {
+  return Boolean(businessId && sessionStorage.getItem(STEP4_ACCESS_BYPASS_KEY) === businessId);
+}
+
+export function markStep4AccessBypass(businessId: string): void {
+  sessionStorage.setItem(STEP4_ACCESS_BYPASS_KEY, businessId);
+}
+
+export function clearStep4AccessBypass(): void {
+  sessionStorage.removeItem(STEP4_ACCESS_BYPASS_KEY);
+}
+
+export function clearVendorOnboardingBypasses(): void {
+  clearCatalogSetupBypass();
+  clearStep4AccessBypass();
 }

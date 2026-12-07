@@ -15,6 +15,8 @@ from schemas.vendor_business import (
     BusinessRegistrationRequest,
     BusinessRegistrationResponse,
     BusinessRegistrationSummary,
+    BusinessTypeSelectionRequest,
+    CatalogSetupCompletionRequest,
     CatalogExtractResponse,
     CatalogExtractedItem,
     CatalogItemCreate,
@@ -66,17 +68,54 @@ async def _get_vendor_business(db: AsyncSession, user_id: UUID) -> Restaurant:
     return business
 
 
-def _business_registration_summary(business: Restaurant) -> BusinessRegistrationSummary:
+def _business_registration_summary(
+    business: Restaurant,
+    hours: list[RestaurantHours] | None = None,
+) -> BusinessRegistrationSummary:
+    open_hours = [
+        row
+        for row in (hours or [])
+        if not row.is_closed and row.open_time is not None and row.close_time is not None
+    ]
+    hour_ranges = [
+        {
+            "start_day": row.day_of_week,
+            "end_day": row.day_of_week,
+            "opening_time": row.open_time.strftime("%H:%M"),
+            "closing_time": row.close_time.strftime("%H:%M"),
+        }
+        for row in open_hours
+    ]
     return BusinessRegistrationSummary(
         business_id=business.id,
-        business_name=business.name,
+        business_name=business.name or "",
         business_owner=(business.owner_name or "").strip() or None,
         business_type=business.business_type or "",
         business_verified=business.business_verified,
         verification_stage=verification_stage_for_business(business),
+        business_details_submitted=bool(business.business_details_submitted_at),
         documents_submitted=bool(business.verification_documents),
         documentation_skipped=bool(business.documentation_skipped_at),
         catalog_setup_completed=bool(business.catalog_setup_completed_at),
+        catalog_setup_skipped=bool(business.catalog_setup_skipped_at),
+        description=business.description,
+        logo_url=business.logo_url,
+        cover_image_url=business.image_url,
+        phone=business.phone,
+        contact_person=business.contact_person,
+        email=business.email,
+        address=business.address,
+        landmark=business.landmark,
+        latitude=business.latitude,
+        longitude=business.longitude,
+        opening_time=hour_ranges[0]["opening_time"] if hour_ranges else None,
+        closing_time=hour_ranges[0]["closing_time"] if hour_ranges else None,
+        working_days=[row.day_of_week for row in open_hours],
+        hour_ranges=hour_ranges,
+        bank_name=business.bank_name,
+        account_number=business.account_number,
+        account_holder_name=business.account_holder_name,
+        verification_documents=business.verification_documents,
     )
 
 
@@ -130,7 +169,12 @@ async def get_business_registration(
     if not business.business_type:
         raise HTTPException(status_code=404, detail="Business registration not found")
 
-    return _business_registration_summary(business)
+    result = await db.execute(
+        select(RestaurantHours)
+        .where(RestaurantHours.restaurant_id == business.id)
+        .order_by(RestaurantHours.day_of_week)
+    )
+    return _business_registration_summary(business, list(result.scalars().all()))
 
 
 async def skip_documentation(
@@ -140,8 +184,8 @@ async def skip_documentation(
     """Record that the vendor skipped documentation for now (survives re-login)."""
     user_id = UUID(current_user["id"])
     business = await _get_vendor_business(db, user_id)
-    already = bool(business.documentation_skipped_at)
-    if not business.documentation_skipped_at:
+    already = bool(business.documentation_skipped_at or business.verification_documents)
+    if not business.documentation_skipped_at and not business.verification_documents:
         business.documentation_skipped_at = datetime.now(timezone.utc)
         await db.commit()
         await db.refresh(business)
@@ -155,28 +199,42 @@ async def skip_documentation(
 
 
 async def complete_catalog_setup(
+    payload: CatalogSetupCompletionRequest | None = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Mark catalog/menu onboarding done (skip or after save)."""
+    """Mark catalog/menu onboarding complete or skipped."""
     user_id = UUID(current_user["id"])
     business = await _get_vendor_business(db, user_id)
-    already = bool(business.catalog_setup_completed_at)
-    if not business.catalog_setup_completed_at:
-        business.catalog_setup_completed_at = datetime.now(timezone.utc)
-        await db.commit()
-        await db.refresh(business)
+    skipped = bool(payload and payload.skipped)
+    was_completed = bool(business.catalog_setup_completed_at)
+    was_skipped = bool(business.catalog_setup_skipped_at)
+    if skipped:
+        if not business.catalog_setup_completed_at and not business.catalog_setup_skipped_at:
+            business.catalog_setup_skipped_at = datetime.now(timezone.utc)
+    else:
+        if not business.catalog_setup_completed_at:
+            business.catalog_setup_completed_at = datetime.now(timezone.utc)
+        business.catalog_setup_skipped_at = None
+    await db.commit()
+    await db.refresh(business)
+    if was_completed:
+        status = "already complete"
+    elif skipped and was_skipped:
+        status = "already skipped"
+    else:
+        status = "saved"
     log.info(
         "Catalog setup complete for business %s (user %s) — %s",
         business.id,
         user_id,
-        "already recorded" if already else "saved",
+        status,
     )
     return _business_registration_summary(business)
 
 
 async def submit_business_registration(
-    payload: BusinessRegistrationRequest,
+    payload: BusinessRegistrationRequest | BusinessTypeSelectionRequest,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -187,7 +245,6 @@ async def submit_business_registration(
         if not user_role:
             raise HTTPException(status_code=404, detail="Vendor profile not found")
 
-        normalized_phone = normalize_phone_number(payload.phone)
         now = datetime.now(timezone.utc)
 
         business = None
@@ -201,6 +258,30 @@ async def submit_business_registration(
         if not business:
             business = await _get_owned_business(db, user_id)
 
+        if isinstance(payload, BusinessTypeSelectionRequest):
+            if not business:
+                business = Restaurant(
+                    name="",
+                    business_type=payload.business_type.strip(),
+                    owner_user_id=user_id,
+                    created_at=now,
+                )
+                db.add(business)
+                await db.flush()
+            elif not business.business_details_submitted_at:
+                business.business_type = payload.business_type.strip()
+                business.owner_user_id = user_id
+
+            user_role.business_id = business.id
+            await db.commit()
+            await db.refresh(business)
+            return BusinessRegistrationResponse(
+                business_id=business.id,
+                business_verified=business.business_verified,
+                verification_submitted_at=business.verification_submitted_at,
+            )
+
+        normalized_phone = normalize_phone_number(payload.phone)
         if not business:
             business = Restaurant(
                 name=payload.business_name.strip(),
@@ -228,6 +309,7 @@ async def submit_business_registration(
         business.account_holder_name = (payload.account_holder_name or "").strip() or None
         business.business_verified = False
         business.verification_submitted_at = now
+        business.business_details_submitted_at = now
 
         user_role.business_id = business.id
         if normalized_phone:
@@ -309,6 +391,7 @@ async def submit_verification_documents(
         now = datetime.now(timezone.utc)
 
         business.verification_documents = payload.documents
+        business.documentation_skipped_at = None
         if not business.verification_submitted_at:
             business.verification_submitted_at = now
 
@@ -579,6 +662,7 @@ async def create_catalog_items(
 
         if not business.catalog_setup_completed_at:
             business.catalog_setup_completed_at = datetime.now(timezone.utc)
+        business.catalog_setup_skipped_at = None
 
         await db.commit()
         if created_ids and skipped_count:

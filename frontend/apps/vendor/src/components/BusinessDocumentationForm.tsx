@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Upload } from 'lucide-react';
 import { RegistrationStepFooter } from '@/components/RegistrationHeader';
 import VendorOnboardingIcon from '@/components/VendorOnboardingIcon';
@@ -14,6 +14,7 @@ import {
   validateUploadFileSize,
 } from '@/lib/uploadLimits';
 import { UPLOADS_IN_PROGRESS_MESSAGE } from '@fast-bites/shared';
+import { markStep4AccessBypass } from '@/lib/menuSetup';
 
 const DOCUMENT_ACCEPT = 'image/*,application/pdf';
 const documentStatusBadgeClassName =
@@ -122,7 +123,8 @@ function DocumentUploadRow({
             <Check size={12} strokeWidth={3} />
             {readOnly ? 'In review' : 'Uploaded'}
           </span>
-        ) : (
+        ) : null}
+        {!readOnly ? (
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
@@ -130,16 +132,16 @@ function DocumentUploadRow({
             className="inline-flex h-9 min-w-[72px] shrink-0 items-center justify-center gap-1 rounded-full bg-primary px-3 text-[10px] font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
           >
             <Upload size={12} />
-            {uploading ? 'Uploading' : 'Upload'}
+            {uploading ? 'Uploading' : uploaded ? 'Replace' : 'Upload'}
           </button>
-        )}
+        ) : null}
       </div>
       {error ? (
         <p className="mt-2 text-xs text-red-500" role="alert">
           {error}
         </p>
       ) : null}
-      {!uploaded && !readOnly ? (
+      {!readOnly ? (
         <p className="sr-only">
           Maximum file size: {formatUploadSizeLimit(MAX_DOCUMENT_UPLOAD_BYTES)}
         </p>
@@ -174,6 +176,7 @@ interface BusinessDocumentationFormProps {
   businessType: BusinessTypeKey;
   onSubmitSuccess?: () => void;
   onSkip?: () => void;
+  initialDocuments?: Record<string, string> | null;
   readOnly?: boolean;
 }
 
@@ -181,6 +184,7 @@ export default function BusinessDocumentationForm({
   businessType,
   onSubmitSuccess,
   onSkip,
+  initialDocuments,
   readOnly = false,
 }: BusinessDocumentationFormProps) {
   const config = getDocumentationConfig(businessType);
@@ -189,6 +193,21 @@ export default function BusinessDocumentationForm({
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setUploads(
+      Object.fromEntries(
+        config.documents.map((doc) => [
+          doc.id,
+          {
+            url: initialDocuments?.[doc.id] ?? null,
+            uploading: false,
+            error: null,
+          },
+        ]),
+      ),
+    );
+  }, [config.documents, initialDocuments]);
 
   const isUploading = useMemo(
     () => Object.values(uploads).some((entry) => entry.uploading),
@@ -225,13 +244,29 @@ export default function BusinessDocumentationForm({
       if (result.error) {
         return {
           ...current,
-          [documentId]: { url: null, uploading: false, error: result.error },
+          [documentId]: {
+            url: current[documentId]?.url ?? null,
+            uploading: false,
+            error: result.error,
+          },
+        };
+      }
+
+      const url = result.data?.url ?? null;
+      if (!url) {
+        return {
+          ...current,
+          [documentId]: {
+            url: current[documentId]?.url ?? null,
+            uploading: false,
+            error: 'Upload failed. Try again.',
+          },
         };
       }
 
       return {
         ...current,
-        [documentId]: { url: result.data?.url ?? null, uploading: false, error: null },
+        [documentId]: { url, uploading: false, error: null },
       };
     });
   }, []);
@@ -270,11 +305,28 @@ export default function BusinessDocumentationForm({
     const result = await vendorApi.submitVerificationDocuments(documents);
     setSubmitting(false);
 
-    if (result.error) {
-      setSubmitError(result.error);
+    if (result.error || !result.data) {
+      setSubmitError(result.error ?? 'Could not save your documents. Try again.');
       return;
     }
+    markStep4AccessBypass(result.data.business_id);
     onSubmitSuccess?.();
+  };
+
+  const handleSkip = async () => {
+    if (!onSkip || submitting || isUploading) return;
+
+    setSubmitError(null);
+    setSubmitting(true);
+    const result = await vendorApi.skipDocumentation();
+    setSubmitting(false);
+
+    if (result.error || !result.data) {
+      setSubmitError(result.error ?? 'Could not save your progress. Try again.');
+      return;
+    }
+    markStep4AccessBypass(result.data.business_id);
+    onSkip();
   };
 
   return (
@@ -356,8 +408,9 @@ export default function BusinessDocumentationForm({
             !readOnly && onSkip ? (
               <button
                 type="button"
-                onClick={onSkip}
-                className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text"
+                onClick={() => void handleSkip()}
+                disabled={submitting || isUploading}
+                className="mt-3 w-full text-center text-xs text-vendor-muted transition hover:text-vendor-text disabled:opacity-50"
               >
                 I will finish this later
               </button>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { vendorApi, vendorAuth } from '@/lib/api';
 import { redirectToCustomerVendorSignIn } from '@/lib/customerAuthRedirect';
+import { clearVendorOnboardingBypasses } from '@/lib/menuSetup';
 import VendorThemeToggle from '@/components/VendorThemeToggle';
 import { useVendorTheme } from '@/lib/vendorTheme';
 
@@ -55,6 +56,7 @@ export default function VendorLayout() {
     .join('');
 
   const handleSignOut = async () => {
+    clearVendorOnboardingBypasses();
     await vendorAuth.signOut();
     redirectToCustomerVendorSignIn();
   };
@@ -97,8 +99,10 @@ export default function VendorLayout() {
                   aria-label={label}
                   className={({ isActive }) =>
                     [
-                      'flex w-full flex-col items-center justify-center gap-1 py-1 text-[#777777] transition hover:text-white',
-                      isActive ? 'text-white' : '',
+                      'flex size-14 shrink-0 flex-col items-center justify-center gap-1 rounded-full transition min-[500px]:size-16 min-[700px]:size-[68px]',
+                      isActive
+                        ? 'bg-primary text-white hover:bg-primary'
+                        : 'text-[#777777] hover:bg-[#272727] hover:text-white',
                     ].join(' ')
                   }
                 >

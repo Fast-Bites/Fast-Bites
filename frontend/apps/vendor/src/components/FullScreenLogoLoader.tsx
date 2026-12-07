@@ -1,10 +1,9 @@
-import VendorThemeToggle from '@/components/VendorThemeToggle';
 import { useVendorTheme } from '@/lib/vendorTheme';
 
 const APP_LOGO_SRC = '/logo/Fast bite transparent I.png';
 
 const FullScreenLogoLoader: React.FC = () => {
-  const [theme, setTheme] = useVendorTheme();
+  const [theme] = useVendorTheme();
 
   return (
     <div
@@ -14,12 +13,6 @@ const FullScreenLogoLoader: React.FC = () => {
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="absolute right-4 top-4 z-20">
-        <VendorThemeToggle
-          theme={theme}
-          onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        />
-      </div>
       <img
         src={APP_LOGO_SRC}
         alt="Fast Bites"

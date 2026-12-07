@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import Button from '@/components/Button';
-import { FormField, FormTextInput } from '@/components/FormField';
+import {
+  FormField,
+  formFieldGroupClassName,
+  FormTextInput,
+} from '@/components/FormField';
 import LocationMapOverlay from '@/components/LocationMapOverlay';
 import {
   formatCoordinate,
@@ -63,7 +67,7 @@ export default function BusinessLocationFields({
 
   return (
     <>
-      <div className="space-y-3">
+      <div className={formFieldGroupClassName}>
         {!compact ? (
           <Button type="button" variant="primary" onClick={() => setMapOpen(true)}>
             <span className="inline-flex items-center justify-center gap-2">
@@ -90,7 +94,7 @@ export default function BusinessLocationFields({
               required
               className={
                 compact
-                  ? 'rounded-xl border-vendor-border bg-vendor-input py-2.5 pl-12 pr-20 text-vendor-text placeholder:text-vendor-muted max-[500px]:rounded-lg max-[500px]:pl-12'
+                  ? 'border-vendor-border bg-vendor-input pl-[2.75rem] pr-[4rem] text-vendor-text placeholder:text-vendor-muted'
                   : ''
               }
             />

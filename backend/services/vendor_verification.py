@@ -8,11 +8,11 @@ def verification_stage_for_business(business: Restaurant | None) -> str:
         return "registration"
     if business.business_verified:
         return "verified"
-    if business.verification_submitted_at:
-        if business.verification_documents:
-            return "pending_review"
-        return "documentation"
-    return "registration"
+    if not business.business_details_submitted_at:
+        return "registration"
+    if business.verification_documents:
+        return "pending_review"
+    return "documentation"
 
 
 verification_stage_for_restaurant = verification_stage_for_business

@@ -37,6 +37,10 @@ class BusinessRegistrationRequest(BaseModel):
     account_holder_name: Optional[str] = None
 
 
+class BusinessTypeSelectionRequest(BaseModel):
+    business_type: str = Field(min_length=1)
+
+
 class BusinessRegistrationResponse(BaseModel):
     business_id: UUID
     business_verified: bool
@@ -53,12 +57,36 @@ class BusinessRegistrationSummary(BaseModel):
     business_type: str
     business_verified: bool
     verification_stage: str
+    business_details_submitted: bool = False
     documents_submitted: bool
     documentation_skipped: bool = False
     catalog_setup_completed: bool = False
+    catalog_setup_skipped: bool = False
+    description: Optional[str] = None
+    logo_url: Optional[str] = None
+    cover_image_url: Optional[str] = None
+    phone: Optional[str] = None
+    contact_person: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    landmark: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    opening_time: Optional[str] = None
+    closing_time: Optional[str] = None
+    working_days: Optional[list[int]] = None
+    hour_ranges: Optional[list[HoursScheduleRange]] = None
+    bank_name: Optional[str] = None
+    account_number: Optional[str] = None
+    account_holder_name: Optional[str] = None
+    verification_documents: Optional[dict[str, str]] = None
 
     class Config:
         from_attributes = True
+
+
+class CatalogSetupCompletionRequest(BaseModel):
+    skipped: bool = False
 
 
 class VerificationDocumentsRequest(BaseModel):

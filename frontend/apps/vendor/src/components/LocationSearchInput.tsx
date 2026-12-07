@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, MapPin, Search } from 'lucide-react';
+import { formControlHeightClassName } from '@/components/FormField';
 
 export interface LocationSearchResult {
   address: string;
@@ -109,7 +110,7 @@ export default function LocationSearchInput({
   if (fullscreenMode) {
     return (
       <div className={`flex flex-col ${className}`}>
-        <div className="flex items-center gap-3 rounded-full bg-white px-3 py-3 shadow-lg">
+        <div className={`flex items-center gap-3 rounded-full bg-white px-[0.75rem] py-0 shadow-lg ${formControlHeightClassName}`}>
           <button type="button" onClick={onBackClick} className="shrink-0 text-black">
             <ChevronLeft size={18} />
           </button>
@@ -120,7 +121,7 @@ export default function LocationSearchInput({
             onChange={handleInputChange}
             onFocus={() => setOpen(true)}
             placeholder="Search your location"
-            className="flex-1 bg-transparent text-base text-black outline-none placeholder:text-gray-500"
+            className="flex-1 bg-transparent text-[1rem] text-black outline-none placeholder:text-gray-500"
           />
         </div>
 
@@ -182,7 +183,7 @@ export default function LocationSearchInput({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-3 rounded-full bg-white px-3 py-3 shadow-lg">
+      <div className={`flex items-center gap-3 rounded-full bg-white px-[0.75rem] py-0 shadow-lg ${formControlHeightClassName}`}>
         <Search size={18} className="shrink-0 text-black" />
         <input
           ref={inputRef}
@@ -194,7 +195,7 @@ export default function LocationSearchInput({
             window.setTimeout(() => setOpen(false), 200);
           }}
           placeholder="Search your location"
-          className="flex-1 bg-transparent text-base text-black outline-none placeholder:text-gray-500"
+          className="flex-1 bg-transparent text-[1rem] text-black outline-none placeholder:text-gray-500"
         />
       </div>
     </div>

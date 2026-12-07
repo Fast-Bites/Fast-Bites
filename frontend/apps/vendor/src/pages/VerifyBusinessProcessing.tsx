@@ -4,20 +4,27 @@ import RegistrationTransitionLoader from '@/components/RegistrationTransitionLoa
 import { type BusinessRegistrationFormData } from '@/lib/businessRegistration';
 import { setCachedBusinessType } from '@/lib/businessDocumentation';
 import { vendorApi, vendorAuth } from '@/lib/api';
+import { clearStep4AccessBypass } from '@/lib/menuSetup';
 import { resolveVendorPortalPath } from '@/lib/verification';
 
 const MIN_DISPLAY_MS = 2200;
 
+interface RegistrationProcessingState {
+  registration: BusinessRegistrationFormData;
+}
+
 export default function VerifyBusinessProcessing() {
   const navigate = useNavigate();
   const location = useLocation();
-  const formData = location.state as BusinessRegistrationFormData | null;
+  const processingState = location.state as RegistrationProcessingState | null;
+  const formData = processingState?.registration ?? null;
   const startedRef = useRef(false);
 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let timer: number | undefined;
 
     const run = async () => {
       if (!formData) {
@@ -37,23 +44,39 @@ export default function VerifyBusinessProcessing() {
       const startedAt = Date.now();
 
       const submit = async () => {
-        const result = await vendorApi.submitBusinessRegistration(formData);
+        let operationError: string | null = null;
+
+        try {
+          const result = await vendorApi.submitBusinessRegistration(formData);
+          if (result.error) {
+            operationError = result.error;
+          } else {
+            setCachedBusinessType(formData.businessType);
+            clearStep4AccessBypass();
+          }
+        } catch (caught) {
+          operationError =
+            caught instanceof Error
+              ? caught.message
+              : 'Could not complete business registration. Try again.';
+        }
 
         const elapsed = Date.now() - startedAt;
         const waitMs = Math.max(0, MIN_DISPLAY_MS - elapsed);
 
-        window.setTimeout(() => {
-          if (result.error) {
-            setError(result.error);
+        timer = window.setTimeout(() => {
+          if (cancelled) return;
+          if (operationError) {
+            setError(operationError);
             return;
           }
 
-          setCachedBusinessType(formData.businessType);
           navigate('/verify-business/documentation', {
             replace: true,
             state: {
               businessType: formData.businessType,
               registration: formData,
+              forceDocumentation: true,
             },
           });
         }, waitMs);
@@ -66,6 +89,7 @@ export default function VerifyBusinessProcessing() {
 
     return () => {
       cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [formData, navigate]);
 
@@ -74,7 +98,9 @@ export default function VerifyBusinessProcessing() {
       destination="Documentation"
       error={error}
       onErrorAction={() =>
-        navigate('/verify-business', { state: { registration: formData } })
+        navigate('/verify-business', {
+          state: { registration: formData, allowRegistrationEdit: true },
+        })
       }
       errorActionLabel="Back to form"
     />

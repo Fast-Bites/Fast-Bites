@@ -2,13 +2,19 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 import { ChevronDown } from 'lucide-react';
 
 export const formFieldWrapperClassName =
-  'block space-y-2 bg-transparent max-[500px]:space-y-1.5';
+  'block space-y-[0.5rem] bg-transparent';
 
 export const formLabelClassName =
-  'text-base font-medium text-vendor-text max-[500px]:text-sm';
+  'text-[0.875rem] font-medium text-vendor-text';
+
+export const formControlHeightClassName = 'h-[3rem]';
+export const formFieldGroupClassName = 'space-y-[1rem]';
 
 export const formInputClassName =
-  'w-full rounded-xl border border-vendor-border bg-vendor-input px-4 py-2.5 text-sm text-vendor-text outline-none transition placeholder:text-vendor-muted focus:border-primary max-[500px]:rounded-lg max-[500px]:px-3 max-[500px]:py-2 max-[500px]:text-sm';
+  `box-border ${formControlHeightClassName} w-full rounded-xl border border-vendor-border bg-vendor-input px-[0.75rem] text-[1rem] text-vendor-text outline-none transition placeholder:text-vendor-muted focus:border-primary`;
+
+export const formTextareaClassName =
+  `box-border ${formControlHeightClassName} w-full resize-none rounded-xl border border-vendor-border bg-vendor-input px-[0.75rem] py-[0.5rem] text-[1rem] text-vendor-text outline-none transition placeholder:text-vendor-muted focus:border-primary`;
 
 export const formHintClassName = 'bg-transparent text-sm text-gray-400 max-[500px]:text-xs';
 
@@ -78,21 +84,21 @@ export function FormCurrencyInput({
   return (
     <div
       className={[
-        'flex w-full items-center overflow-hidden rounded-xl border border-vendor-border bg-vendor-input transition focus-within:border-primary',
+        `box-border ${formControlHeightClassName} flex w-full items-center overflow-hidden rounded-xl border border-vendor-border bg-vendor-input transition focus-within:border-primary`,
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <span className="flex shrink-0 items-center px-3 text-sm text-vendor-muted max-[500px]:px-2" aria-hidden>
+      <span className="flex shrink-0 items-center px-[0.75rem] text-[1rem] text-vendor-muted" aria-hidden>
         {currencySymbol}
       </span>
-      <span className="h-6 w-[2px] shrink-0 bg-gray-400 max-[500px]:h-5" aria-hidden />
+      <span className="h-6 w-[2px] shrink-0 bg-gray-400" aria-hidden />
       <input
         {...props}
         type="text"
         inputMode="decimal"
-        className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm text-vendor-text outline-none placeholder:text-vendor-muted max-[500px]:px-2 max-[500px]:py-2"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent px-[0.75rem] text-[1rem] text-vendor-text outline-none placeholder:text-vendor-muted"
       />
     </div>
   );

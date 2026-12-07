@@ -1,4 +1,4 @@
-export type MenuCategory = 'Food' | 'Drinks' | 'Desserts' | 'Sides';
+export type MenuCategory = 'Food' | 'Drinks' | 'Desserts' | 'Sides' | 'Sauces';
 
 export type RestaurantMenuItem = {
   id: string;
@@ -8,11 +8,14 @@ export type RestaurantMenuItem = {
   duration: string;
   protein: string;
   extra: string;
+  portionSize?: string;
+  isAvailable?: boolean;
   image: string | null;
   createdAt: number;
 };
 
 const STORAGE_KEY = 'vendor_restaurant_menu_items';
+export const MENU_LAYOUT_STORAGE_KEY = 'vendor_restaurant_menu_layout';
 
 function readItems(): RestaurantMenuItem[] {
   try {
@@ -42,6 +45,7 @@ export function addRestaurantMenuItem(
 ): RestaurantMenuItem {
   const item: RestaurantMenuItem = {
     ...input,
+    isAvailable: input.isAvailable ?? true,
     id: `menu-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: Date.now(),
   };
@@ -59,12 +63,21 @@ export function updateRestaurantMenuItem(
   const updated: RestaurantMenuItem = {
     ...items[index],
     ...input,
+    isAvailable: input.isAvailable ?? items[index].isAvailable ?? true,
     id,
   };
   const next = [...items];
   next[index] = updated;
   writeItems(next);
   return updated;
+}
+
+export function deleteRestaurantMenuItem(id: string): boolean {
+  const items = readItems();
+  const next = items.filter((item) => item.id !== id);
+  if (next.length === items.length) return false;
+  writeItems(next);
+  return true;
 }
 
 export function formatMenuPrice(value: string): string {

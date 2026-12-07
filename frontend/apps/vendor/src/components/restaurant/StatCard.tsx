@@ -23,7 +23,7 @@ export default function StatCard({
     <article className="rounded-[10px] bg-white p-4 shadow-[0px_4px_10px_rgba(0,0,0,0.05)] max-[380px]:p-2.5 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div
-          className={`flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full max-[380px]:size-8 ${iconBg}`}
+          className={`flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full max-[380px]:size-10 ${iconBg}`}
         >
           {icon}
         </div>

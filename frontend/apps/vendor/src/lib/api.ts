@@ -28,9 +28,34 @@ export interface BusinessRegistrationSummary {
   business_type: string;
   business_verified: boolean;
   verification_stage: 'registration' | 'documentation' | 'pending_review' | 'verified';
+  business_details_submitted?: boolean;
   documents_submitted: boolean;
   documentation_skipped?: boolean;
   catalog_setup_completed?: boolean;
+  catalog_setup_skipped?: boolean;
+  description?: string | null;
+  logo_url?: string | null;
+  cover_image_url?: string | null;
+  phone?: string | null;
+  contact_person?: string | null;
+  email?: string | null;
+  address?: string | null;
+  landmark?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  opening_time?: string | null;
+  closing_time?: string | null;
+  working_days?: number[] | null;
+  hour_ranges?: Array<{
+    start_day: number;
+    end_day: number;
+    opening_time: string;
+    closing_time: string;
+  }> | null;
+  bank_name?: string | null;
+  account_number?: string | null;
+  account_holder_name?: string | null;
+  verification_documents?: Record<string, string> | null;
 }
 
 export interface VendorImageUploadResult {
@@ -180,6 +205,19 @@ export const vendorApi = {
     });
   },
 
+  saveBusinessType: async (businessType: string) => {
+    const token = await getAuthToken();
+    if (!token) {
+      return { error: 'Not authenticated' };
+    }
+
+    return apiRequest<BusinessRegistrationResult>('/vendors/registration', {
+      method: 'POST',
+      authToken: token,
+      body: JSON.stringify({ business_type: businessType }),
+    });
+  },
+
   submitVerificationDocuments: async (documents: Record<string, string>) => {
     const token = await getAuthToken();
     if (!token) {
@@ -293,7 +331,7 @@ export const vendorApi = {
     });
   },
 
-  completeCatalogSetup: async () => {
+  completeCatalogSetup: async (skipped = false) => {
     const token = await getAuthToken();
     if (!token) {
       return { error: 'Not authenticated' };
@@ -301,6 +339,7 @@ export const vendorApi = {
     return apiRequest<BusinessRegistrationSummary>('/vendors/onboarding/complete-catalog', {
       method: 'POST',
       authToken: token,
+      body: skipped ? JSON.stringify({ skipped: true }) : undefined,
     });
   },
 };

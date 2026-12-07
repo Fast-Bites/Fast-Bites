@@ -182,10 +182,12 @@ export const BEST_SELLERS: BestSeller[] = [
 ];
 
 export const ORDER_FILTERS = [
-  { key: 'all' as const, label: 'All', count: 200, tone: 'black' as const },
-  { key: 'prepared' as const, label: 'Prepared', count: 19, tone: 'orange' as const },
-  { key: 'completed' as const, label: 'Completed', count: 10, tone: 'green' as const },
-  { key: 'canceled' as const, label: 'Canceled', count: 5, tone: 'red' as const },
+  { key: 'all' as const, label: 'All' },
+  { key: 'new' as const, label: 'New', count: 2 },
+  { key: 'preparing' as const, label: 'Preparing', count: 0 },
+  { key: 'ready' as const, label: 'Ready', count: 0 },
+  { key: 'completed' as const, label: 'Completed', count: 0 },
+  { key: 'rejected' as const, label: 'Rejected', count: 0 },
 ];
 
 export const QUEUE_ORDERS: QueueOrder[] = Array.from({ length: 10 }, (_, i) => ({
