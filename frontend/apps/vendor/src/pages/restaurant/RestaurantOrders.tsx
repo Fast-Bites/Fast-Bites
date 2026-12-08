@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import OrderActions from '@/components/restaurant/OrderActions';
 import { DASHBOARD_ORDERS, ORDER_FILTERS } from '@/lib/restaurantPortalMock';
 
 type FilterKey = (typeof ORDER_FILTERS)[number]['key'];
@@ -21,10 +21,6 @@ const ORDER_STATUS_STYLE = {
   canceled: 'bg-[#4c1111] text-[#ff2c2c]',
   processing: 'bg-[#252525] text-white',
 } as const;
-
-function orderDetailsPath(orderId: string): string {
-  return `/orders/details/${orderId.replace(/^#/, '')}`;
-}
 
 export default function RestaurantOrders() {
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -78,7 +74,7 @@ export default function RestaurantOrders() {
           return (
             <article
               key={order.id}
-              className="rounded-[10px] border border-[#292929] bg-[#111111] px-4 py-3"
+              className="rounded-[10px] border border-vendor-border bg-vendor-surface p-4 sm:p-5"
             >
               <button
                 type="button"
@@ -88,20 +84,24 @@ export default function RestaurantOrders() {
                 aria-expanded={expanded}
                 className="w-full text-left"
               >
-                <span className="flex items-start justify-between gap-3">
+                <span className="flex items-center justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block text-xs text-[#b8b8b8]">
+                    <span className="block text-xs text-vendor-muted">
                       {order.id} <span aria-hidden="true">·</span> {order.time}
                     </span>
-                    <strong className="mt-1 block text-lg font-bold text-white">
+                    <strong className="mt-1 block text-lg font-bold text-vendor-text">
                       {order.customer ?? 'Customer'}
                     </strong>
-                    <span className="mt-1 block whitespace-pre-line text-sm text-[#b8b8b8]">
-                      {order.items}
-                    </span>
-                    <span className="mt-1 block text-lg font-bold text-white">
-                      {order.total ?? '₦0'}
-                    </span>
+                    {!expanded ? (
+                      <>
+                        <span className="mt-1 block whitespace-pre-line text-sm text-vendor-muted">
+                          {order.items}
+                        </span>
+                        <span className="mt-1 block text-lg font-bold text-vendor-text">
+                          {order.total ?? '₦0'}
+                        </span>
+                      </>
+                    ) : null}
                   </span>
                   <span className="flex shrink-0 items-center gap-3">
                     <span
@@ -119,33 +119,37 @@ export default function RestaurantOrders() {
               </button>
 
               {expanded ? (
-                <div className="mt-3 border-t border-[#292929] pt-3">
-                  {order.itemLines?.length ? (
-                    <ul className="space-y-2 text-sm text-[#b8b8b8]">
-                      {order.itemLines.map((line) => (
-                        <li key={line.name} className="flex justify-between gap-3">
-                          <span>{line.name}</span>
-                          <span>{line.amount}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                <div className="mt-3 border-t border-vendor-border pt-3">
+                  <div className="space-y-2 text-sm">
+                    {(order.itemLines ?? []).map((line) => (
+                      <div
+                        key={line.name}
+                        className="flex justify-between gap-3 text-vendor-muted"
+                      >
+                        <span>{line.name}</span>
+                        <span className="shrink-0">{line.amount}</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between gap-3 border-t border-vendor-border pt-2 font-bold text-vendor-text">
+                      <span>Total</span>
+                      <span>{order.total ?? '₦0'}</span>
+                    </div>
+                  </div>
                   {order.note ? (
-                    <p className="mt-3 text-sm text-[#b8b8b8]">Note: {order.note}</p>
+                    <p className="mt-4 rounded-lg border border-[#766600] bg-[#403800] px-3 py-2 text-sm text-[#ffe600]">
+                      Note: “{order.note}”
+                    </p>
                   ) : null}
-                  <Link
-                    to={orderDetailsPath(order.id)}
-                    className="mt-3 inline-block text-sm text-primary underline-offset-2 hover:underline"
-                  >
-                    View order details
-                  </Link>
+                  <div className="mt-4">
+                    <OrderActions order={order} />
+                  </div>
                 </div>
               ) : null}
             </article>
           );
         })}
         {visibleOrders.length === 0 ? (
-          <p className="rounded-[10px] border border-[#292929] bg-[#111111] px-4 py-6 text-center text-sm text-[#777777]">
+          <p className="rounded-[10px] border border-vendor-border bg-vendor-surface px-4 py-6 text-center text-sm text-vendor-muted">
             No orders in this category yet.
           </p>
         ) : null}

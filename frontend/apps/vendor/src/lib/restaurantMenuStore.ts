@@ -72,6 +72,20 @@ export function updateRestaurantMenuItem(
   return updated;
 }
 
+export function setRestaurantMenuItemAvailability(
+  id: string,
+  isAvailable: boolean,
+): RestaurantMenuItem | null {
+  const items = readItems();
+  const index = items.findIndex((item) => item.id === id);
+  if (index < 0) return null;
+  const updated = { ...items[index], isAvailable };
+  const next = [...items];
+  next[index] = updated;
+  writeItems(next);
+  return updated;
+}
+
 export function deleteRestaurantMenuItem(id: string): boolean {
   const items = readItems();
   const next = items.filter((item) => item.id !== id);

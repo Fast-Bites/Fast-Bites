@@ -207,8 +207,8 @@ export default function RestaurantAddMenu() {
 
   return (
     <>
-      <RestaurantMenu />
-      <div className="fixed inset-y-0 left-16 right-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-3 min-[500px]:left-[88px] min-[700px]:left-[108px] sm:p-5">
+      <RestaurantMenu modalOpen />
+      <div className="fixed inset-y-0 left-[var(--vendor-sidebar-width)] right-0 z-30 flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-5">
         <form
           onSubmit={handleSubmit}
           className="mx-auto max-h-[calc(100dvh-24px)] w-full max-w-[480px] overflow-y-auto rounded-[12px] border border-[#242424] bg-[#111111] p-4 text-white shadow-[0px_12px_40px_rgba(0,0,0,0.6)] sm:max-h-[calc(100dvh-40px)] sm:p-5"

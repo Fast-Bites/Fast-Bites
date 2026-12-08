@@ -6,6 +6,7 @@ import {
   deleteRestaurantMenuItem,
   getRestaurantMenuItems,
   MENU_LAYOUT_STORAGE_KEY,
+  setRestaurantMenuItemAvailability,
   type RestaurantMenuItem,
 } from '@/lib/restaurantMenuStore';
 
@@ -13,7 +14,11 @@ const emptyCartSrc = `${import.meta.env.BASE_URL}assets/empty-cart.svg`;
 const gridIconSrc = `${import.meta.env.BASE_URL}assets/Vendor%20icons/grid-2x2.png`;
 const listIconSrc = `${import.meta.env.BASE_URL}assets/Vendor%20icons/text-align-justify.png`;
 
-export default function RestaurantMenu() {
+export default function RestaurantMenu({
+  modalOpen = false,
+}: {
+  modalOpen?: boolean;
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [items, setItems] = useState<RestaurantMenuItem[]>(() =>
@@ -28,6 +33,14 @@ export default function RestaurantMenu() {
   const handleDelete = (id: string) => {
     if (deleteRestaurantMenuItem(id)) {
       setItems((current) => current.filter((item) => item.id !== id));
+    }
+  };
+  const handleAvailabilityChange = (id: string, isAvailable: boolean) => {
+    const updated = setRestaurantMenuItemAvailability(id, isAvailable);
+    if (updated) {
+      setItems((current) =>
+        current.map((item) => (item.id === id ? updated : item)),
+      );
     }
   };
   const selectLayout = (nextLayout: 'grid' | 'list') => {
@@ -82,6 +95,7 @@ export default function RestaurantMenu() {
               item={item}
               layout={layout}
               onDelete={handleDelete}
+              onAvailabilityChange={handleAvailabilityChange}
             />
           ))}
         </div>
@@ -101,7 +115,12 @@ export default function RestaurantMenu() {
       <button
         type="button"
         onClick={() => navigate('/menu/add')}
-        className="fixed bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-lg bg-[#ff4b00] px-5 py-3 text-sm font-normal text-white shadow-[0px_4px_18px_rgba(255,75,0,0.45)] transition hover:bg-[#ff4b00]/90 sm:right-8"
+        disabled={modalOpen}
+        aria-hidden={modalOpen}
+        tabIndex={modalOpen ? -1 : undefined}
+        className={`fixed bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-lg bg-[#ff4b00] px-5 py-3 text-sm font-normal text-white shadow-[0px_4px_18px_rgba(255,75,0,0.45)] transition hover:bg-[#ff4b00]/90 max-[699px]:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-[699px]:z-[60] sm:right-8 ${
+          modalOpen ? 'pointer-events-none blur-sm opacity-20' : ''
+        }`}
       >
         <Plus size={18} strokeWidth={2.5} />
         Add menu

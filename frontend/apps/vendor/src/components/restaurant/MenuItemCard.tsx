@@ -6,16 +6,55 @@ import { formatMenuPrice } from '@/lib/restaurantMenuStore';
 const editIconSrc = `${import.meta.env.BASE_URL}assets/Vendor%20icons/PNG/square-pen.png`;
 const deleteIconSrc = `${import.meta.env.BASE_URL}assets/Vendor%20icons/trash.png`;
 
+function AvailabilityToggle({
+  item,
+  onChange,
+  compact = false,
+}: {
+  item: RestaurantMenuItem;
+  onChange?: (id: string, isAvailable: boolean) => void;
+  compact?: boolean;
+}) {
+  const unavailable = item.isAvailable === false;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onChange?.(item.id, unavailable)}
+      aria-label={unavailable ? `Mark ${item.name} as available` : `Mark ${item.name} out of stock`}
+      aria-pressed={!unavailable}
+      className={`inline-flex shrink-0 items-center rounded-full py-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff4b00] ${
+        compact ? 'px-0.5' : 'px-1'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition ${
+          unavailable ? 'bg-[#625900]' : 'bg-[#168b43]'
+        }`}
+      >
+        <span
+          className={`size-3 rounded-full bg-white transition-transform ${
+            unavailable ? 'translate-x-0.5' : 'translate-x-3.5'
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
 type MenuItemCardProps = {
   item: RestaurantMenuItem;
   layout?: 'grid' | 'list';
   onDelete?: (id: string) => void;
+  onAvailabilityChange?: (id: string, isAvailable: boolean) => void;
 };
 
 export default function MenuItemCard({
   item,
   layout = 'grid',
   onDelete,
+  onAvailabilityChange,
 }: MenuItemCardProps) {
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -67,47 +106,54 @@ export default function MenuItemCard({
       >
         {isList ? (
           <>
-            <div className="flex min-w-0 items-center gap-2">
-              <h3
-                className="min-w-0 truncate text-base font-semibold leading-tight text-white sm:text-lg"
-                title={item.name}
-              >
-                {item.name}
-              </h3>
-              {unavailable ? (
-                <span className="shrink-0 rounded-full bg-[#625900] px-2 py-1 text-[8px] font-medium text-[#ffe600]">
-                  Out of stock
-                </span>
-              ) : null}
-            </div>
-            <span className="mt-1 block text-[13px] font-medium tracking-wide text-white">
-              {formatMenuPrice(item.price)}
-            </span>
-          </>
-        ) : (
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <h3
-              className="min-w-0 flex-1 truncate text-base font-semibold leading-tight text-white sm:text-lg"
+              className="min-w-0 truncate text-base font-semibold leading-tight text-white sm:text-lg"
               title={item.name}
             >
               {item.name}
             </h3>
-            {unavailable ? (
-              <span className="shrink-0 rounded-full bg-[#625900] px-2 py-1 text-[8px] font-medium text-[#ffe600]">
-                Out of stock
+            <div className="mt-1 flex w-fit min-w-0 items-center justify-start gap-2">
+              <AvailabilityToggle
+                item={item}
+                onChange={onAvailabilityChange}
+              />
+              <span
+                className={
+                  unavailable
+                    ? 'w-fit rounded-full bg-[#625900] px-2 py-1 text-[8px] font-medium text-[#ffe600]'
+                    : 'block text-[13px] font-medium tracking-wide text-white'
+                }
+              >
+                {unavailable ? 'Out of stock' : formatMenuPrice(item.price)}
               </span>
-            ) : (
-              <span className="shrink-0 rounded-full border border-white/30 px-2 py-1 text-[10px] text-white">
-                {formatMenuPrice(item.price)}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <h3
+                className="min-w-0 flex-1 truncate text-base font-semibold leading-tight text-white sm:text-lg"
+                title={item.name}
+              >
+                {item.name}
+              </h3>
+              <span
+                className={
+                  unavailable
+                    ? 'shrink-0 rounded-full bg-[#625900] px-2 py-1 text-[8px] font-medium text-[#ffe600]'
+                    : 'shrink-0 rounded-full border border-white/30 px-2 py-1 text-[10px] text-white'
+                }
+              >
+                {unavailable ? 'Out of stock' : formatMenuPrice(item.price)}
               </span>
-            )}
-          </div>
+              <AvailabilityToggle
+                item={item}
+                onChange={onAvailabilityChange}
+                compact
+              />
+            </div>
+          </>
         )}
-        {!isList ? (
-          <p className="mt-1 truncate text-[9px] text-[#777777] sm:text-xs">
-            {item.category}
-          </p>
-        ) : null}
       </div>
 
       {isList ? (
